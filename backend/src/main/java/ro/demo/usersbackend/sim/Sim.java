@@ -523,12 +523,12 @@ public class Sim {
 		zone(dp6, c28, pttt2, c29, c30, ip6);
 		c31.getSource().add(ip6);
 		dp8.getSource().add(c31);
-		zone(dp8, c32, pttt3, c33, c34, dp8);
+		zone(dp8, c32, pttt3, c33, c34, dp9);
 		// IP8: 0 = C09 spre OUT (default), 1 = C13 spre EMPTY (tote-uri goale)
-		dp8.getTarget().add(c9);
-		dp8.getTarget().add(c13);
-		c9.getSource().add(dp8);
-		c13.getSource().add(dp8);
+		dp9.getTarget().add(c9);
+		dp9.getTarget().add(c13);
+		c9.getSource().add(dp9);
+		c13.getSource().add(dp9);
 		// C43 (de la OUT) intra din lateral in C13, in coltul de sub IP8
 		c13.joinFromSide(c43, 1408, 1000);
 
