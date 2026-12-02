@@ -41,11 +41,23 @@ public class TelegramHandling {
 			Map.entry(Constants.GP1, new GatePointHandler(Constants.GP1, Constants.CONVEYOR_GATES.get(0))),
 			Map.entry(Constants.GP2, new GatePointHandler(Constants.GP2, Constants.CONVEYOR_GATES.get(1))),
 			Map.entry(Constants.GP3, new GatePointHandler(Constants.GP3, Constants.CONVEYOR_GATES.get(2))),
-			Map.entry(Constants.GP4, new GatePointHandler(Constants.GP4, null)),
+			Map.entry(Constants.GP4, new GatePointHandler(Constants.GP4, Constants.CONVEYOR_GATES.get(3))),
+			Map.entry(Constants.GP5, new GatePointHandler(Constants.GP5, Constants.CONVEYOR_GATES.get(4))),
+			Map.entry(Constants.GP6, new GatePointHandler(Constants.GP6, Constants.CONVEYOR_GATES.get(5))),
+			Map.entry(Constants.GP7, new GatePointHandler(Constants.GP7, Constants.CONVEYOR_GATES.get(6))),
+			Map.entry(Constants.GP8, new GatePointHandler(Constants.GP8, Constants.CONVEYOR_GATES.get(7))),
+			Map.entry(Constants.GP9, new GatePointHandler(Constants.GP9, Constants.CONVEYOR_GATES.get(8))),
+			Map.entry(Constants.GP10, new GatePointHandler(Constants.GP10, null)),
 			Map.entry(Constants.CONVEYOR_GATES.get(0), new GateHandler(Constants.CONVEYOR_GATES.get(0))),
 			Map.entry(Constants.CONVEYOR_GATES.get(1), new GateHandler(Constants.CONVEYOR_GATES.get(1))),
 			Map.entry(Constants.CONVEYOR_GATES.get(2), new GateHandler(Constants.CONVEYOR_GATES.get(2))),
-			Map.entry(Constants.CONVEYOR_GATES.get(3), new GateHandler(Constants.CONVEYOR_GATES.get(3))));
+			Map.entry(Constants.CONVEYOR_GATES.get(3), new GateHandler(Constants.CONVEYOR_GATES.get(3))),
+			Map.entry(Constants.CONVEYOR_GATES.get(4), new GateHandler(Constants.CONVEYOR_GATES.get(4))),
+			Map.entry(Constants.CONVEYOR_GATES.get(5), new GateHandler(Constants.CONVEYOR_GATES.get(5))),
+			Map.entry(Constants.CONVEYOR_GATES.get(6), new GateHandler(Constants.CONVEYOR_GATES.get(6))),
+			Map.entry(Constants.CONVEYOR_GATES.get(7), new GateHandler(Constants.CONVEYOR_GATES.get(7))),
+			Map.entry(Constants.CONVEYOR_GATES.get(8), new GateHandler(Constants.CONVEYOR_GATES.get(8))),
+			Map.entry(Constants.CONVEYOR_GATES.get(9), new GateHandler(Constants.CONVEYOR_GATES.get(9))));
 
 	// ia ca parametrii punctul si telegrama lui
 	// gaseste handleru punctului si ii paseaza telegrama

@@ -57,6 +57,12 @@ public final class Constants {
 	public static final String GP2 = "GP2";
 	public static final String GP3 = "GP3";
 	public static final String GP4 = "GP4";
+	public static final String GP5 = "GP5";
+	public static final String GP6 = "GP6";
+	public static final String GP7 = "GP7";
+	public static final String GP8 = "GP8";
+	public static final String GP9 = "GP9";
+	public static final String GP10 = "GP10";
 
 	public static final String GATE_LINE_START = "C35";
 
@@ -79,7 +85,9 @@ public final class Constants {
 	public static final String GATE_NAME = "GATE%02d";
 
 	public static final List<String> CONVEYOR_GATES = List.of(String.format(GATE_NAME, 1), String.format(GATE_NAME, 2),
-			String.format(GATE_NAME, 3), String.format(GATE_NAME, 4));
+			String.format(GATE_NAME, 3), String.format(GATE_NAME, 4), String.format(GATE_NAME, 5),
+			String.format(GATE_NAME, 6), String.format(GATE_NAME, 7), String.format(GATE_NAME, 8),
+			String.format(GATE_NAME, 9), String.format(GATE_NAME, 10));
 
 	// to care nu sunt finalizate (new sau active)
 	public static final List<TransportOrderStatus> OPEN_TRANSPORT_STATUSES = List.of(TransportOrderStatus.NEW,

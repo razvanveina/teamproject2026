@@ -30,7 +30,8 @@ import ro.demo.usersbackend.repository.PackagingUnitTypeRepository;
 @Component
 public class InitialDataCreator implements CommandLineRunner {
 	// destinatia de pe pozitia i merge la poarta GATE(i + 1)
-	private static final String[] DESTINATIONS = { "Bucharest", "Timisoara", "Brasov", "Iasi" };
+	private static final String[] DESTINATIONS = { "Bucharest", "Timisoara", "Brasov", "Iasi", "Cluj", "Constanta",
+			"Craiova", "Galati", "Oradea", "Sibiu" };
 
 	@Override
 	public void run(String... args) {

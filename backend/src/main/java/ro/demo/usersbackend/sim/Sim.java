@@ -416,16 +416,32 @@ public class Sim {
 				new Conveyor("C32", Constants.PTTT_LANE_SLOTS, new Point(1148, 865), 1200, 900, 1200, 770, 1304, 770));
 		Conveyor c33 = add(new Conveyor("C33", 3, new Point(1444, 805), 1304, 770, 1408, 770, 1408, 900));
 		Conveyor c34 = add(new Conveyor("C34", 3, new Point(1290, 945), 1200, 900, 1408, 900));
-		Conveyor c35 = add(new Conveyor("C35", 8, new Point(1640, 1010), 2100, 900, 2200, 900, 2200, 1120, 1600, 1120));
-		Conveyor c36 = add(new Conveyor("C36", 3, new Point(1490, 1165), 1600, 1120, 1380, 1120));
-		Conveyor c37 = add(new Conveyor("C37", 3, new Point(1270, 1165), 1380, 1120, 1160, 1120));
-		Conveyor c38 = add(new Conveyor("C38", 3, new Point(1050, 1165), 1160, 1120, 940, 1120));
-		Conveyor c39 = add(new Conveyor("C39", 5, new Point(1542, 1280), 1600, 1120, 1600, 1440));
-		Conveyor c40 = add(new Conveyor("C40", 5, new Point(1322, 1280), 1380, 1120, 1380, 1440));
-		Conveyor c41 = add(new Conveyor("C41", 5, new Point(1102, 1280), 1160, 1120, 1160, 1440));
-		Conveyor c42 = add(new Conveyor("C42", 5, new Point(882, 1280), 940, 1120, 940, 1440));
+		Conveyor c35 = add(new Conveyor("C35", 8, new Point(2240, 1010), 2100, 900, 2200, 900, 2200, 1120, 2000, 1120));
 		Conveyor c13 = add(new Conveyor("C13", 27, new Point(790, 1045), 1408, 900, 1408, 1000, 120, 1000, 120, 900));
 		Conveyor c43 = add(new Conveyor("C43", 3, new Point(1575, 960), 2100, 900, 2100, 1000, 1430, 1000));
+
+		// linia de gate-uri: GP1 (x 1600) .. GP10 (x 430), din 130 in 130
+		Conveyor c36 = add(new Conveyor("C36", 3, new Point(1915, 1165), 2000, 1120, 1830, 1120));
+		Conveyor c37 = add(new Conveyor("C37", 3, new Point(1745, 1165), 1830, 1120, 1660, 1120));
+		Conveyor c38 = add(new Conveyor("C38", 3, new Point(1575, 1165), 1660, 1120, 1490, 1120));
+		Conveyor c44 = add(new Conveyor("C44", 3, new Point(1405, 1165), 1490, 1120, 1320, 1120));
+		Conveyor c45 = add(new Conveyor("C45", 3, new Point(1235, 1165), 1320, 1120, 1150, 1120));
+		Conveyor c46 = add(new Conveyor("C46", 3, new Point(1065, 1165), 1150, 1120, 980, 1120));
+		Conveyor c47 = add(new Conveyor("C47", 3, new Point(895, 1165), 980, 1120, 810, 1120));
+		Conveyor c48 = add(new Conveyor("C48", 3, new Point(725, 1165), 810, 1120, 640, 1120));
+		Conveyor c49 = add(new Conveyor("C49", 3, new Point(555, 1165), 640, 1120, 470, 1120));
+
+		// benzile in jos spre gate-uri
+		Conveyor c39 = add(new Conveyor("C39", 5, new Point(1950, 1280), 2000, 1120, 2000, 1440));
+		Conveyor c40 = add(new Conveyor("C40", 5, new Point(1780, 1280), 1830, 1120, 1830, 1440));
+		Conveyor c41 = add(new Conveyor("C41", 5, new Point(1610, 1280), 1660, 1120, 1660, 1440));
+		Conveyor c42 = add(new Conveyor("C42", 5, new Point(1440, 1280), 1490, 1120, 1490, 1440));
+		Conveyor c50 = add(new Conveyor("C50", 5, new Point(1270, 1280), 1320, 1120, 1320, 1440));
+		Conveyor c51 = add(new Conveyor("C51", 5, new Point(1100, 1280), 1150, 1120, 1150, 1440));
+		Conveyor c52 = add(new Conveyor("C52", 5, new Point(930, 1280), 980, 1120, 980, 1440));
+		Conveyor c53 = add(new Conveyor("C53", 5, new Point(760, 1280), 810, 1120, 810, 1440));
+		Conveyor c54 = add(new Conveyor("C54", 5, new Point(590, 1280), 640, 1120, 640, 1440));
+		Conveyor c55 = add(new Conveyor("C55", 5, new Point(420, 1280), 470, 1120, 470, 1440));
 
 		InfoPoint ip1 = add(new InfoPoint(Constants.IP1, 560, 300, true));
 		InfoPoint ip2 = add(new InfoPoint(Constants.IP2, 768, 560));
@@ -445,10 +461,16 @@ public class Sim {
 		DecisionPoint dp7 = add(new DecisionPoint(Constants.DP7, 1200, 560));
 		DecisionPoint dp8 = add(new DecisionPoint(Constants.DP8, 1200, 900, true));
 		DecisionPoint dp9 = add(new DecisionPoint(Constants.DP9, 1408, 900, true));
-		DecisionPoint gp1 = add(new DecisionPoint(Constants.GP1, 1600, 1120));
-		DecisionPoint gp2 = add(new DecisionPoint(Constants.GP2, 1380, 1120));
-		DecisionPoint gp3 = add(new DecisionPoint(Constants.GP3, 1160, 1120));
-		DecisionPoint gp4 = add(new DecisionPoint(Constants.GP4, 940, 1120));
+		DecisionPoint gp1 = add(new DecisionPoint(Constants.GP1, 2000, 1120));
+		DecisionPoint gp2 = add(new DecisionPoint(Constants.GP2, 1830, 1120));
+		DecisionPoint gp3 = add(new DecisionPoint(Constants.GP3, 1660, 1120));
+		DecisionPoint gp4 = add(new DecisionPoint(Constants.GP4, 1490, 1120));
+		DecisionPoint gp5 = add(new DecisionPoint(Constants.GP5, 1320, 1120));
+		DecisionPoint gp6 = add(new DecisionPoint(Constants.GP6, 1150, 1120));
+		DecisionPoint gp7 = add(new DecisionPoint(Constants.GP7, 980, 1120));
+		DecisionPoint gp8 = add(new DecisionPoint(Constants.GP8, 810, 1120));
+		DecisionPoint gp9 = add(new DecisionPoint(Constants.GP9, 640, 1120));
+		DecisionPoint gp10 = add(new DecisionPoint(Constants.GP10, 470, 1120));
 
 		SourceTransportPoint tps1 = add(new SourceTransportPoint(Constants.TPS1, MfsMessages.REQUEST_QUEUE, 560, 130));
 		SourceTransportPoint tps2 = add(
@@ -463,10 +485,16 @@ public class Sim {
 		StationPoint ptts3 = add(new StationPoint(Constants.PTTS3, 1304, 690));
 		StationPoint pttt3 = add(new StationPoint(Constants.PTTT3, 1304, 770));
 		StationPoint out = add(new StationPoint(Constants.OUT, 2100, 900));
-		GatePoint gate1 = add(new GatePoint(Constants.CONVEYOR_GATES.get(0), 1600, 1440, true));
-		GatePoint gate2 = add(new GatePoint(Constants.CONVEYOR_GATES.get(1), 1380, 1440, true));
-		GatePoint gate3 = add(new GatePoint(Constants.CONVEYOR_GATES.get(2), 1160, 1440, true));
-		GatePoint gate4 = add(new GatePoint(Constants.CONVEYOR_GATES.get(3), 940, 1440, true));
+		GatePoint gate1 = add(new GatePoint(Constants.CONVEYOR_GATES.get(0), 2000, 1440, true));
+		GatePoint gate2 = add(new GatePoint(Constants.CONVEYOR_GATES.get(1), 1830, 1440, true));
+		GatePoint gate3 = add(new GatePoint(Constants.CONVEYOR_GATES.get(2), 1660, 1440, true));
+		GatePoint gate4 = add(new GatePoint(Constants.CONVEYOR_GATES.get(3), 1490, 1440, true));
+		GatePoint gate5 = add(new GatePoint(Constants.CONVEYOR_GATES.get(4), 1320, 1440, true));
+		GatePoint gate6 = add(new GatePoint(Constants.CONVEYOR_GATES.get(5), 1150, 1440, true));
+		GatePoint gate7 = add(new GatePoint(Constants.CONVEYOR_GATES.get(6), 980, 1440, true));
+		GatePoint gate8 = add(new GatePoint(Constants.CONVEYOR_GATES.get(7), 810, 1440, true));
+		GatePoint gate9 = add(new GatePoint(Constants.CONVEYOR_GATES.get(8), 640, 1440, true));
+		GatePoint gate10 = add(new GatePoint(Constants.CONVEYOR_GATES.get(9), 470, 1440, true));
 
 		c6.getSource().add(tps1);
 		ip1.getSource().add(c6);
@@ -532,6 +560,7 @@ public class Sim {
 		// C43 (de la OUT) intra din lateral in C13, in coltul de sub IP8
 		c13.joinFromSide(c43, 1408, 1000);
 
+		// linia de gate-uri: C35 -> GP1 -> C36 -> GP2 -> ... -> GP10
 		gp1.getSource().add(c35);
 		c36.getSource().add(gp1);
 		gp2.getSource().add(c36);
@@ -539,24 +568,61 @@ public class Sim {
 		gp3.getSource().add(c37);
 		c38.getSource().add(gp3);
 		gp4.getSource().add(c38);
+		c44.getSource().add(gp4);
+		gp5.getSource().add(c44);
+		c45.getSource().add(gp5);
+		gp6.getSource().add(c45);
+		c46.getSource().add(gp6);
+		gp7.getSource().add(c46);
+		c47.getSource().add(gp7);
+		gp8.getSource().add(c47);
+		c48.getSource().add(gp8);
+		gp9.getSource().add(c48);
+		c49.getSource().add(gp9);
+		gp10.getSource().add(c49);
 
+		// GP: 0 = continua pe linie, 1 = coboara la gate; GP10 are doar banda in jos
 		gp1.getTarget().add(c36);
 		gp1.getTarget().add(c39);
 		gp2.getTarget().add(c37);
 		gp2.getTarget().add(c40);
 		gp3.getTarget().add(c38);
 		gp3.getTarget().add(c41);
+		gp4.getTarget().add(c44);
 		gp4.getTarget().add(c42);
+		gp5.getTarget().add(c45);
+		gp5.getTarget().add(c50);
+		gp6.getTarget().add(c46);
+		gp6.getTarget().add(c51);
+		gp7.getTarget().add(c47);
+		gp7.getTarget().add(c52);
+		gp8.getTarget().add(c48);
+		gp8.getTarget().add(c53);
+		gp9.getTarget().add(c49);
+		gp9.getTarget().add(c54);
+		gp10.getTarget().add(c55);
 
 		c39.getSource().add(gp1);
 		c40.getSource().add(gp2);
 		c41.getSource().add(gp3);
 		c42.getSource().add(gp4);
+		c50.getSource().add(gp5);
+		c51.getSource().add(gp6);
+		c52.getSource().add(gp7);
+		c53.getSource().add(gp8);
+		c54.getSource().add(gp9);
+		c55.getSource().add(gp10);
 
 		gate1.getSource().add(c39);
 		gate2.getSource().add(c40);
 		gate3.getSource().add(c41);
 		gate4.getSource().add(c42);
+		gate5.getSource().add(c50);
+		gate6.getSource().add(c51);
+		gate7.getSource().add(c52);
+		gate8.getSource().add(c53);
+		gate9.getSource().add(c54);
+		gate10.getSource().add(c55);
 
 		if (args.length > 0) {
 			if ("--new".equals(args[0])) {
