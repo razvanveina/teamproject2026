@@ -1,9 +1,5 @@
 package ro.demo.usersbackend.server.mfs;
 
-import java.util.List;
-
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
 import org.hibernate.Session;
 
 import ro.demo.usersbackend.common.Constants;
@@ -18,8 +14,6 @@ import ro.demo.usersbackend.repository.LocationRepository;
 import ro.demo.usersbackend.repository.TransportOrderRepository;
 
 public class DP2Handler extends DecisionPointHandler {
-	private static final Logger log = LogManager.getLogger(DP2Handler.class);
-
 	public DP2Handler() {
 		super(Constants.DP2);
 	}
@@ -37,17 +31,10 @@ public class DP2Handler extends DecisionPointHandler {
 			protected void executeBusinessLogic(Session session) {
 				boolean sendToStrage = true;
 				LocationRepository locationRepository = new LocationRepository(session);
-				TransportOrderRepository transportOrderRepository = new TransportOrderRepository(session);
 
 				LoadUnit loadUnit = new LoadUnitRepository(session).findByBarcode(loadUnitBarcode).get();
 
-				List<TransportOrder> to = transportOrderRepository.findActiveByLoadUnit(loadUnit);
-
-				if (to.size() > 1) {
-					log.warn("Multiple active transport orders for load unit " + loadUnitBarcode);
-				}
-
-				if (to.get(0).getTarget().getName().startsWith("PICK")) {
+				if (target != null && target.startsWith("PICK")) {
 					setReturnValue(0);
 					return;
 				}
@@ -70,16 +57,16 @@ public class DP2Handler extends DecisionPointHandler {
 					}
 				}
 
-				Location target;
+				Location destination;
 				if (sendToStrage) {
-					target = storage;
+					destination = storage;
 					setReturnValue(0);
 				} else {
-					target = nextPoint;
+					destination = nextPoint;
 					setReturnValue(1);
 				}
 				new TransportOrderRepository(session)
-						.save(new TransportOrder(dp, target, TransportOrderStatus.ACTIVE, loadUnit));
+						.save(new TransportOrder(dp, destination, TransportOrderStatus.ACTIVE, loadUnit));
 			}
 		}.run();
 	}

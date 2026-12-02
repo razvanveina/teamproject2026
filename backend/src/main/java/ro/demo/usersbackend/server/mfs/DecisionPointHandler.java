@@ -24,7 +24,7 @@ import ro.demo.usersbackend.messaging.MfsMessages.Arrived;
 public abstract class DecisionPointHandler extends PointHandler {
 	private static final Logger log = LogManager.getLogger(DecisionPointHandler.class);
 
-	private final String point;
+	protected final String point;
 	private static final int WAIT = -1;
 	private final Map<String, Long> waitingSince = new HashMap<>();
 
@@ -38,16 +38,16 @@ public abstract class DecisionPointHandler extends PointHandler {
 
 	@Override
 	public void handle(String telegram) throws Exception {
+		Arrived arrived = MfsMessages.fromJson(telegram, Arrived.class);
+		String target = activeTarget(arrived.loadUnit());
 		super.handle(telegram);
 
-		Arrived arrived = MfsMessages.fromJson(telegram, Arrived.class);
 		if (!isKnownLoadUnit(arrived.loadUnit())) {
 			sendReply(Constants.HOLD);
 			log.error("{}: load unit {} does not exist in the backend, held at {}", point, arrived.loadUnit(), point);
 			return;
 		}
 
-		String target = activeTarget(arrived.loadUnit());
 		if (target == null && hasStock(arrived.loadUnit())) {
 			sendReply(Constants.HOLD);
 			log.error("{}: load unit {} has stock but no active transport order, held at {}", point, arrived.loadUnit(),

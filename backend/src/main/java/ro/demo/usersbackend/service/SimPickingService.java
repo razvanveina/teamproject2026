@@ -188,9 +188,7 @@ public class SimPickingService {
 	private void routeSource(Session session, LoadUnit source, String from) {
 		// un tote are un singur drum: daca are deja un TO activ (Confirm apasat de doua
 		// ori), nu mai cream altul
-		List<TransportOrder> activeOrders = session
-				.createNamedQuery(TransportOrder.FIND_ACTIVE_BY_LOAD_UNIT, TransportOrder.class)
-				.setParameter("loadUnit", source).setParameterList("status", List.of(TransportOrderStatus.ACTIVE)).getResultList();
+		List<TransportOrder> activeOrders = new TransportOrderRepository(session).findActiveByLoadUnit(source);
 		if (!activeOrders.isEmpty()) {
 			log.warn("Sim picking: tote {} already goes to {}, no second transport order", source.getBarcode(),
 					activeOrders.get(0).getTarget().getName());

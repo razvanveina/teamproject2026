@@ -69,6 +69,7 @@ public final class Constants {
 
 	public static final int PTTT_LANE_SLOTS = 3;
 	public static final int PTTS_LANE_SLOTS = 3;
+	public static final int MAX_ORDERS_PER_STATION = 1;
 
 	// location names
 	public static final String PICK_PREFIX = "PICK";
