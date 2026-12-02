@@ -149,4 +149,15 @@ public class ReceivingService {
 				.toList();
 		return new ReceivingOrderResponse(order.getOrderId(), order.getStatus().toString(), lines);
 	}
+
+	// orderele de receiving care nu sunt terminate (le foloseste autoOperator)
+	public List<String> findOpenOrderIds() {
+		return new WithSessionAndTransaction<List<String>>() {
+			@Override
+			protected void executeBusinessLogic(Session session) {
+				setReturnValue(session.createNamedQuery(ReceivingOrder.FIND_OPEN_ORDER_IDS, String.class)
+						.setParameter("finished", ReceivingOrderStatus.FINISHED).getResultList());
+			}
+		}.run();
+	}
 }
