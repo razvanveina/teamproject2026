@@ -88,7 +88,7 @@ public class AutomaticRetrievalService extends AbstractProcess {
 					TelegramHandling.getInstance().route(node.path("point").asText(), text);
 				}
 			} catch (Exception e) {
-				log.error("Automatic retrieval: reply not processed {}", e.toString());
+				log.error("Automatic retrieval: reply not processed", e);
 			}
 		}
 	}
@@ -164,7 +164,7 @@ public class AutomaticRetrievalService extends AbstractProcess {
 				List<RetrievalOrder> orders = session
 						.createNamedQuery(Queries.RETRIEVAL_ORDER_FIND_AUTOMATIC_BY_STATUS_AND_AREA,
 								RetrievalOrder.class)
-						.setParameter("status", RetrievalOrderStatus.ACTIVE).setParameter("area", pickingArea.get())
+						.setParameterList("statuses", List.of(RetrievalOrderStatus.ACTIVE, RetrievalOrderStatus.STARTED)).setParameter("area", pickingArea.get())
 						.setParameterList("open", Constants.OPEN_TRANSPORT_STATUSES).getResultList();
 
 				for (RetrievalOrder order : orders) {
