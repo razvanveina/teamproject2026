@@ -4,6 +4,7 @@ import java.awt.Color;
 import java.time.Duration;
 import java.util.List;
 
+import ro.demo.usersbackend.entity.RetrievalOrderStatus;
 import ro.demo.usersbackend.entity.TransportOrderStatus;
 
 public final class Constants {
@@ -82,6 +83,8 @@ public final class Constants {
 	// to care nu sunt finalizate (new sau active)
 	public static final List<TransportOrderStatus> OPEN_TRANSPORT_STATUSES = List.of(TransportOrderStatus.NEW,
 			TransportOrderStatus.ACTIVE);
+	public static final List<RetrievalOrderStatus> FINISHED_RETRIEVAL_STATUSES = List.of(RetrievalOrderStatus.PICKED,
+			RetrievalOrderStatus.FINISHED);
 
 	// barcode-uri
 	public static final String TOTE_SEQUENCE = "TOTE_SEQUENCE";

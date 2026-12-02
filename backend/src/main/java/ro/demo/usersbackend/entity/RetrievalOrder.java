@@ -32,7 +32,9 @@ import jakarta.persistence.Table;
 		@NamedQuery(name = "RetrievalOrder.findOrderIdsByStatus", //
 				query = "select o.orderId from RetrievalOrder o where o.status = :status order by o.id"), //
 		@NamedQuery(name = RetrievalOrder.FIND_ALL_BY_ID, //
-				query = "from RetrievalOrder o order by o.id") //
+				query = "from RetrievalOrder o order by o.id"), //
+		@NamedQuery(name = RetrievalOrder.COUNT_UNFINISHED_AT_PICKING_LOCATION, //
+				query = "select count(o) from RetrievalOrder o where o.pickingLocation = :pickingLocation and o.status not in :finished") //
 })
 @Table(name = "RETRIEVAL_ORDER")
 public class RetrievalOrder {
@@ -42,6 +44,7 @@ public class RetrievalOrder {
 	public static final String BY_PICKED_BY = "RetrievalOrder.findByPickedBy";
 	public static final String ORDER_IDS_BY_STATUS = "RetrievalOrder.findOrderIdsByStatus";
 	public static final String FIND_ALL_BY_ID = "RetrievalOrder.findAllById";
+	public static final String COUNT_UNFINISHED_AT_PICKING_LOCATION = "RetrievalOrder.countUnfinishedAtPickingLocation";
 
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)

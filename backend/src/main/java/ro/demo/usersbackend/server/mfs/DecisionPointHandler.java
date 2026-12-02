@@ -14,12 +14,16 @@ import ro.demo.usersbackend.common.Constants;
 import ro.demo.usersbackend.core.persistence.WithSessionAndTransaction;
 import ro.demo.usersbackend.entity.LoadUnit;
 import ro.demo.usersbackend.entity.Location;
+import ro.demo.usersbackend.entity.RetrievalOrder;
 import ro.demo.usersbackend.entity.StockItem;
 import ro.demo.usersbackend.entity.TransportOrder;
 import ro.demo.usersbackend.entity.TransportOrderStatus;
 import ro.demo.usersbackend.messaging.Broker;
 import ro.demo.usersbackend.messaging.MfsMessages;
 import ro.demo.usersbackend.messaging.MfsMessages.Arrived;
+import ro.demo.usersbackend.repository.LoadUnitRepository;
+import ro.demo.usersbackend.repository.LocationRepository;
+import ro.demo.usersbackend.service.PickingConfig;
 
 public abstract class DecisionPointHandler extends PointHandler {
 	private static final Logger log = LogManager.getLogger(DecisionPointHandler.class);
@@ -38,16 +42,17 @@ public abstract class DecisionPointHandler extends PointHandler {
 
 	@Override
 	public void handle(String telegram) throws Exception {
+		Arrived arrived = MfsMessages.fromJson(telegram, Arrived.class);
+		String target = activeTarget(arrived.loadUnit());
+
 		super.handle(telegram);
 
-		Arrived arrived = MfsMessages.fromJson(telegram, Arrived.class);
 		if (!isKnownLoadUnit(arrived.loadUnit())) {
 			sendReply(Constants.HOLD);
 			log.error("{}: load unit {} does not exist in the backend, held at {}", point, arrived.loadUnit(), point);
 			return;
 		}
 
-		String target = activeTarget(arrived.loadUnit());
 		if (target == null && hasStock(arrived.loadUnit())) {
 			sendReply(Constants.HOLD);
 			log.error("{}: load unit {} has stock but no active transport order, held at {}", point, arrived.loadUnit(),
@@ -170,6 +175,74 @@ public abstract class DecisionPointHandler extends PointHandler {
 		}
 		waitingSince.remove(loadUnit);
 		return 1;
+	}
+
+	// Pick zone-urile nu lasa sa intre alte tote-uri daca deja s-a inceput
+	// pickingul pentru un order in ele
+	protected int decideForPickingStation(String loadUnitBarcode, String target) {
+		if (!point.equals(target)) {
+			return 1;
+		}
+
+		return new WithSessionAndTransaction<Integer>() {
+			@Override
+			protected void executeBusinessLogic(Session session) {
+				LocationRepository locationRepository = new LocationRepository(session);
+				LoadUnit loadUnit = new LoadUnitRepository(session).findByBarcode(loadUnitBarcode).get();
+				PickingConfig ownConfig = PickingConfig.getBySourceLocation(point);
+				String ownStation = ownConfig.getPickingTargetLocation();
+				Location ownStationLocation = locationRepository.findByName(ownStation).get();
+				boolean hasAutomaticOrder = false;
+				boolean isEnteringOwnStation = false;
+
+				for (StockItem item : loadUnit.getStockItems()) {
+					if (item.getReservation() == null) {
+						continue;
+					}
+					RetrievalOrder order = item.getReservation().getRetrievalOrderLine().getOrder();
+					if (!order.isAutomatic()) {
+						continue;
+					}
+					hasAutomaticOrder = true;
+					if (order.getPickingLocation() == null) {
+						if (!isStationFree(session, ownStationLocation)) {
+							log.info("{}: {} is busy, retrieval order {} stays without station", point, ownStation,
+									order.getId());
+							continue;
+						}
+						order.setPickingLocation(ownStationLocation);
+						log.info("{}: retrieval order {} assigned to station {}", point, order.getId(), ownStation);
+					}
+					if (ownStation.equals(order.getPickingLocation().getName())) {
+						isEnteringOwnStation = true;
+						break;
+					}
+				}
+
+				String nextTargetName;
+				if (isEnteringOwnStation) {
+					nextTargetName = ownStation;
+				} else if (hasAutomaticOrder) {
+					nextTargetName = ownConfig.getTargetLocationAfterConfirm();
+				} else {
+					nextTargetName = Constants.DP2;
+				}
+
+				Location here = locationRepository.findByName(point).get();
+				Location nextTarget = locationRepository.findByName(nextTargetName).get();
+				session.persist(new TransportOrder(here, nextTarget, TransportOrderStatus.ACTIVE, loadUnit));
+				log.info("{}: load unit {} gets a transport order to {}", point, loadUnitBarcode, nextTargetName);
+				setReturnValue(isEnteringOwnStation ? 0 : 1);
+			}
+		}.run();
+	}
+
+	private boolean isStationFree(Session session, Location station) {
+		long unfinishedOrders = session
+				.createNamedQuery(RetrievalOrder.COUNT_UNFINISHED_AT_PICKING_LOCATION, Long.class)
+				.setParameter("pickingLocation", station)
+				.setParameterList("finished", Constants.FINISHED_RETRIEVAL_STATUSES).getSingleResult();
+		return unfinishedOrders == 0;
 	}
 
 	// zona asteapta target: are sursa in PTTS (sau pe drum spre el) si PTTT-ul e

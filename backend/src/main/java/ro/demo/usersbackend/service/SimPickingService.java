@@ -62,7 +62,7 @@ public class SimPickingService {
 
 				String orderId = null;
 				if (source != null && target != null) {
-					RetrievalOrder order = chooseOrder(source, target);
+					RetrievalOrder order = chooseOrder(source, target, stationPoint(Constants.PTTS_POINTS, station));
 					if (order != null) {
 						orderId = order.getOrderId();
 					}
@@ -121,7 +121,7 @@ public class SimPickingService {
 				LoadUnit source = findToteAt(session, sourceBarcode, ptts);
 				LoadUnit target = findToteAt(session, targetBarcode, pttt);
 
-				RetrievalOrder order = chooseOrder(source, target);
+				RetrievalOrder order = chooseOrder(source, target, ptts);
 				if (order == null) {
 					routeSource(session, source, ptts);
 					release(ptts);
@@ -190,7 +190,7 @@ public class SimPickingService {
 		// ori), nu mai cream altul
 		List<TransportOrder> activeOrders = session
 				.createNamedQuery(TransportOrder.FIND_ACTIVE_BY_LOAD_UNIT, TransportOrder.class)
-				.setParameter("loadUnit", source).setParameterList("status", List.of(TransportOrderStatus.ACTIVE)).getResultList();
+				.setParameter("loadUnit", source).setParameter("status", TransportOrderStatus.ACTIVE).getResultList();
 		if (!activeOrders.isEmpty()) {
 			log.warn("Sim picking: tote {} already goes to {}, no second transport order", source.getBarcode(),
 					activeOrders.get(0).getTarget().getName());
@@ -270,9 +270,10 @@ public class SimPickingService {
 	}
 
 	// orderul pe care lucreaza statia: al tintei daca are deja ceva in ea,
-	// altfel primul order automat din sursa; orderele manuale nu se iau aici
+	// altfel primul order automat din sursa care e alocat statiei asteia;
+	// orderele manuale nu se iau aici
 	// null daca nu e nimic de luat
-	private RetrievalOrder chooseOrder(LoadUnit source, LoadUnit target) {
+	private RetrievalOrder chooseOrder(LoadUnit source, LoadUnit target, String ptts) {
 		RetrievalOrder targetOrder = findOrder(target);
 		if (targetOrder != null) {
 			return targetOrder;
@@ -280,7 +281,8 @@ public class SimPickingService {
 		for (StockItem item : source.getStockItems()) {
 			if (item.getReservation() != null) {
 				RetrievalOrder order = item.getReservation().getRetrievalOrderLine().getOrder();
-				if (order.isAutomatic()) {
+				if (order.isAutomatic() && order.getPickingLocation() != null
+						&& ptts.equals(order.getPickingLocation().getName())) {
 					return order;
 				}
 			}

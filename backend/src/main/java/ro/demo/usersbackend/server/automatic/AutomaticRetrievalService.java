@@ -167,27 +167,16 @@ public class AutomaticRetrievalService extends AbstractProcess {
 						.setParameter("status", RetrievalOrderStatus.ACTIVE).setParameter("area", pickingArea.get())
 						.setParameterList("open", Constants.OPEN_TRANSPORT_STATUSES).getResultList();
 
-				orders: for (RetrievalOrder order : orders) {
-					for (RetrievalOrderLine line : order.getLines()) {
-						for (Reservation reservation : line.getReservations()) {
-							LoadUnit loadUnit = reservation.getStockItem().getLoadUnit();
-							Location location = loadUnit.getLocation();
-							// doar tote-urile de pe raft (PICK...), nu cele deja pe banda sau in statie
-							if (location.getArea() != pickingArea.get() || !(location instanceof StorageLocation)) {
-								continue orders;
-							}
-							if (new TransportOrderRepository(session).findActiveAndNewByLoadUnit(loadUnit).size() > 0) {
-								continue orders;
-							}
-						}
-					}
-
+				for (RetrievalOrder order : orders) {
 					for (RetrievalOrderLine line : order.getLines()) {
 						for (Reservation reservation : line.getReservations()) {
 							try {
 								LoadUnit loadUnit = reservation.getStockItem().getLoadUnit();
-								if (new TransportOrderRepository(session).findActiveAndNewByLoadUnit(loadUnit)
-										.size() <= 0) {
+								Location location = loadUnit.getLocation();
+								boolean isOnPickingShelf = location.getArea() == pickingArea.get()
+										&& location instanceof StorageLocation;
+								if (isOnPickingShelf && new TransportOrderRepository(session)
+										.findActiveAndNewByLoadUnit(loadUnit).isEmpty()) {
 									createTransportOrder(session, loadUnit);
 								}
 							} catch (RuntimeException e) {
