@@ -1,8 +1,10 @@
 package ro.demo.usersbackend.server.mfs;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import org.apache.activemq.ActiveMQConnectionFactory;
 import org.apache.logging.log4j.LogManager;
@@ -180,6 +182,20 @@ public abstract class DecisionPointHandler extends PointHandler {
 	// Pick zone-urile nu lasa sa intre alte tote-uri daca deja s-a inceput
 	// pickingul pentru un order in ele
 	protected int decideForPickingStation(String loadUnitBarcode, String target) {
+		String ownStation = PickingConfig.getBySourceLocation(point).getPickingTargetLocation();
+		String ownTarget = Constants.PTTT_POINTS.get(Constants.PTTS_POINTS.indexOf(ownStation));
+
+		// tote-ul are deja TO spre statia asta (n-a intrat la tura trecuta): intra
+		// acum, fara TO nou,
+		// doar daca tote-ul tinta nu lucreaza la alt order
+		if (ownStation.equals(target)) {
+			return new WithSessionAndTransaction<Integer>() {
+				@Override
+				protected void executeBusinessLogic(Session session) {
+					setReturnValue(targetBusyWithOtherOrder(session, loadUnitBarcode, ownStation, ownTarget) ? 1 : 0);
+				}
+			}.run();
+		}
 		if (!point.equals(target)) {
 			return 1;
 		}
@@ -217,6 +233,13 @@ public abstract class DecisionPointHandler extends PointHandler {
 						isEnteringOwnStation = true;
 						break;
 					}
+				}
+
+				// tote-ul tinta din PTTT lucreaza la alt order: nu intram degeaba, mergem la
+				// DP-ul urmator
+				if (isEnteringOwnStation && targetBusyWithOtherOrder(session, loadUnitBarcode, ownStation, ownTarget)) {
+					log.info("{}: {} works on another order, load unit {} goes on", point, ownTarget, loadUnitBarcode);
+					isEnteringOwnStation = false;
 				}
 
 				String nextTargetName;
@@ -259,5 +282,31 @@ public abstract class DecisionPointHandler extends PointHandler {
 				+ session.createNamedQuery(TransportOrder.COUNT_OPEN_BY_TARGET_NAME, Long.class)
 						.setParameter("target", point).setParameterList("open", Constants.OPEN_TRANSPORT_STATUSES)
 						.getSingleResult();
+	}
+
+	// tote-ul tinta din PTTT are deja marfa pentru un order care nu e in tote-ul
+	// sursa (pentru statia asta)
+	private boolean targetBusyWithOtherOrder(Session session, String loadUnit, String ptts, String pttt) {
+		LoadUnit source = session.createNamedQuery(LoadUnit.BY_BARCODE, LoadUnit.class)
+				.setParameter("barcode", loadUnit).getSingleResult();
+		Set<Long> sourceOrders = new HashSet<>();
+		for (StockItem item : source.getStockItems()) {
+			if (item.getReservation() != null) {
+				RetrievalOrder order = item.getReservation().getRetrievalOrderLine().getOrder();
+				if (order.getPickingLocation() != null && ptts.equals(order.getPickingLocation().getName())) {
+					sourceOrders.add(order.getId());
+				}
+			}
+		}
+		for (LoadUnit targetTote : session.createNamedQuery(LoadUnit.BY_LOCATION_NAME, LoadUnit.class)
+				.setParameter("name", pttt).getResultList()) {
+			for (StockItem item : targetTote.getStockItems()) {
+				if (item.getReservation() != null
+						&& !sourceOrders.contains(item.getReservation().getRetrievalOrderLine().getOrder().getId())) {
+					return true;
+				}
+			}
+		}
+		return false;
 	}
 }
