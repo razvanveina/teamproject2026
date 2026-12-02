@@ -39,6 +39,7 @@ public final class Constants {
 	public static final String DP6 = "DP6";
 	public static final String DP7 = "DP7";
 	public static final String DP8 = "DP8";
+	public static final String DP9 = "DP9";
 
 	public static final String TPS1 = "TPS1";
 	public static final String TPS2 = "TPS2"; // intrarea pe banda de la decanting

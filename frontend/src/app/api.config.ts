@@ -1,4 +1,10 @@
-// export const URL = 'http://TIMW0322.wamas.com';
+// export const URL = 'http://TIMW0320.wamas.com'; // Radu
+// export const URL = 'http://TIMW0322.wamas.com'; // bAlex
+// export const URL = 'http://TIMW0328.wamas.com'; // Mihai
+// export const URL = 'http://TIMW0330.wamas.com'; // Fabi
+// export const URL = 'http://TIMW0334.wamas.com'; // Steff
+// export const URL = 'http://TIMW0342.wamas.com'; // cAlex
+// export const URL = 'http://TIMW0357.wamas.com'; // Razvan
 export const URL = 'http://localhost';
 
 export const SIM_URL = URL + ':8888'

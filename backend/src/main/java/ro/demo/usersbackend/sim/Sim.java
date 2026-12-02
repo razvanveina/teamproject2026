@@ -385,7 +385,7 @@ public class Sim {
 		Conveyor c7 = add(
 				new Conveyor("C07", Constants.PTTS_LANE_SLOTS, new Point(498, 630), 560, 560, 560, 690, 664, 690));
 		Conveyor c8 = add(new Conveyor("C08", 3, new Point(804, 630), 664, 690, 768, 690, 768, 560));
-		Conveyor c9 = add(new Conveyor("C09", 1, new Point(1450, 945), 1408, 900, 1540, 900));
+		Conveyor c9 = add(new Conveyor("C09", 1, new Point(1450, 945), 1408, 900, 2210, 900));
 		Conveyor c10 = add(new Conveyor("C10", 7, new Point(325, 605), 120, 560, 560, 560));
 		Conveyor c11 = add(new Conveyor("C11", 5, new Point(58, 730), 120, 560, 120, 900));
 		Conveyor c12 = add(new Conveyor("C12", 7, new Point(325, 945), 120, 900, 560, 900));
@@ -416,7 +416,7 @@ public class Sim {
 				new Conveyor("C32", Constants.PTTT_LANE_SLOTS, new Point(1148, 865), 1200, 900, 1200, 770, 1304, 770));
 		Conveyor c33 = add(new Conveyor("C33", 3, new Point(1444, 805), 1304, 770, 1408, 770, 1408, 900));
 		Conveyor c34 = add(new Conveyor("C34", 3, new Point(1290, 945), 1200, 900, 1408, 900));
-		Conveyor c35 = add(new Conveyor("C35", 8, new Point(1640, 1010), 1540, 900, 1700, 900, 1700, 1120, 1600, 1120));
+		Conveyor c35 = add(new Conveyor("C35", 8, new Point(1640, 1010), 2100, 900, 2200, 900, 2200, 1120, 1600, 1120));
 		Conveyor c36 = add(new Conveyor("C36", 3, new Point(1490, 1165), 1600, 1120, 1380, 1120));
 		Conveyor c37 = add(new Conveyor("C37", 3, new Point(1270, 1165), 1380, 1120, 1160, 1120));
 		Conveyor c38 = add(new Conveyor("C38", 3, new Point(1050, 1165), 1160, 1120, 940, 1120));
@@ -425,7 +425,7 @@ public class Sim {
 		Conveyor c41 = add(new Conveyor("C41", 5, new Point(1102, 1280), 1160, 1120, 1160, 1440));
 		Conveyor c42 = add(new Conveyor("C42", 5, new Point(882, 1280), 940, 1120, 940, 1440));
 		Conveyor c13 = add(new Conveyor("C13", 27, new Point(790, 1045), 1408, 900, 1408, 1000, 120, 1000, 120, 900));
-		Conveyor c43 = add(new Conveyor("C43", 3, new Point(1575, 960), 1540, 900, 1540, 1000, 1430, 1000));
+		Conveyor c43 = add(new Conveyor("C43", 3, new Point(1575, 960), 2100, 900, 2100, 1000, 1430, 1000));
 
 		InfoPoint ip1 = add(new InfoPoint(Constants.IP1, 560, 300, true));
 		InfoPoint ip2 = add(new InfoPoint(Constants.IP2, 768, 560));
@@ -444,11 +444,11 @@ public class Sim {
 		DecisionPoint dp6 = add(new DecisionPoint(Constants.DP6, 880, 900, true));
 		DecisionPoint dp7 = add(new DecisionPoint(Constants.DP7, 1200, 560));
 		DecisionPoint dp8 = add(new DecisionPoint(Constants.DP8, 1200, 900, true));
+		DecisionPoint dp9 = add(new DecisionPoint(Constants.DP9, 1408, 900, true));
 		DecisionPoint gp1 = add(new DecisionPoint(Constants.GP1, 1600, 1120));
 		DecisionPoint gp2 = add(new DecisionPoint(Constants.GP2, 1380, 1120));
 		DecisionPoint gp3 = add(new DecisionPoint(Constants.GP3, 1160, 1120));
 		DecisionPoint gp4 = add(new DecisionPoint(Constants.GP4, 940, 1120));
-		DecisionPoint ip8 = add(new DecisionPoint(Constants.IP8, 1408, 900, true));
 
 		SourceTransportPoint tps1 = add(new SourceTransportPoint(Constants.TPS1, MfsMessages.REQUEST_QUEUE, 560, 130));
 		SourceTransportPoint tps2 = add(
@@ -462,7 +462,7 @@ public class Sim {
 		StationPoint pttt2 = add(new StationPoint(Constants.PTTT2, 984, 770));
 		StationPoint ptts3 = add(new StationPoint(Constants.PTTS3, 1304, 690));
 		StationPoint pttt3 = add(new StationPoint(Constants.PTTT3, 1304, 770));
-		StationPoint out = add(new StationPoint(Constants.OUT, 1540, 900));
+		StationPoint out = add(new StationPoint(Constants.OUT, 2100, 900));
 		GatePoint gate1 = add(new GatePoint(Constants.CONVEYOR_GATES.get(0), 1600, 1440, true));
 		GatePoint gate2 = add(new GatePoint(Constants.CONVEYOR_GATES.get(1), 1380, 1440, true));
 		GatePoint gate3 = add(new GatePoint(Constants.CONVEYOR_GATES.get(2), 1160, 1440, true));
@@ -523,12 +523,12 @@ public class Sim {
 		zone(dp6, c28, pttt2, c29, c30, ip6);
 		c31.getSource().add(ip6);
 		dp8.getSource().add(c31);
-		zone(dp8, c32, pttt3, c33, c34, ip8);
+		zone(dp8, c32, pttt3, c33, c34, dp8);
 		// IP8: 0 = C09 spre OUT (default), 1 = C13 spre EMPTY (tote-uri goale)
-		ip8.getTarget().add(c9);
-		ip8.getTarget().add(c13);
-		c9.getSource().add(ip8);
-		c13.getSource().add(ip8);
+		dp8.getTarget().add(c9);
+		dp8.getTarget().add(c13);
+		c9.getSource().add(dp8);
+		c13.getSource().add(dp8);
 		// C43 (de la OUT) intra din lateral in C13, in coltul de sub IP8
 		c13.joinFromSide(c43, 1408, 1000);
 
