@@ -385,7 +385,7 @@ public class Sim {
 		Conveyor c7 = add(
 				new Conveyor("C07", Constants.PTTS_LANE_SLOTS, new Point(498, 630), 560, 560, 560, 690, 664, 690));
 		Conveyor c8 = add(new Conveyor("C08", 3, new Point(804, 630), 664, 690, 768, 690, 768, 560));
-		Conveyor c9 = add(new Conveyor("C09", 1, new Point(1450, 945), 1408, 900, 2210, 900));
+		Conveyor c9 = add(new Conveyor("C09", 12, new Point(1750, 945), 1408, 900, 2100, 900));
 		Conveyor c10 = add(new Conveyor("C10", 7, new Point(325, 605), 120, 560, 560, 560));
 		Conveyor c11 = add(new Conveyor("C11", 5, new Point(58, 730), 120, 560, 120, 900));
 		Conveyor c12 = add(new Conveyor("C12", 7, new Point(325, 945), 120, 900, 560, 900));
