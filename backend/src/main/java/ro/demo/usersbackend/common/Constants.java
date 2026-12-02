@@ -64,8 +64,8 @@ public final class Constants {
 	public static final List<String> PTTT_POINTS = List.of(PTTT1, PTTT2, PTTT3);
 
 	public static final List<String> CONVEYOR_POINTS = List.of(TPS1, TPS2, TPT1, IP1, IP2, IP3, IP4, IP5, IP6, IP7, IP8,
-			DP1, DP2, DP3, DP4, DP5, DP6, DP7, DP8, EMPTY, PTTS1, PTTS2, PTTS3, PTTT1, PTTT2, PTTT3, GP1, GP2, GP3,
-			GP4);;
+			DP1, DP2, DP3, DP4, DP5, DP6, DP7, DP8, DP9, EMPTY, PTTS1, PTTS2, PTTS3, PTTT1, PTTT2, PTTT3, GP1, GP2, GP3,
+			GP4);
 	public static final List<String> PICKING_AREA_LOCATIONS = List.of(TPS1, TPS2, TPT1, IP3, DP2, IP1, DP3, DP1, PTTS1,
 			PTTS2, PTTS3, IP2, DP5, IP5, DP7, IP7);
 
