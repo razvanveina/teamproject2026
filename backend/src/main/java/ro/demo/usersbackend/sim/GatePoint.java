@@ -22,17 +22,28 @@ public class GatePoint extends ServerPoint {
 
 	@Override
 	protected void step() throws InterruptedException {
-		// comentat temporar
-//		synchronized (this) {
-//			if (loadUnit != null && timeKeeper.currentSimulationTime() - arrivedAt >= Constants.GATE_DWELL) {
-//				log.info("{} left the conveyor at {}", loadUnit.barcode(), name);
-//				loadUnit = null;
-//			}
-//		}
+		// cartonul ramane pe gate; il scoatem doar cand linia din fata e plina (ca si
+		// cum a plecat cu camionul)
+		synchronized (this) {
+			if (loadUnit != null && lineIsFull()) {
+				log.info("{}: line is full, carton {} removed from the gate", name, loadUnit.barcode());
+				loadUnit = null;
+			}
+		}
 		if (isEmpty()) {
 			pull();
 		}
 		Thread.sleep(100);
+	}
+
+	// banda care coboara la gate are deja atatea cartoane cate incap pe ea
+	private boolean lineIsFull() {
+		for (Entity sourceEntity : getSource()) {
+			if (sourceEntity instanceof Conveyor line && line.getLoadUnits().size() >= line.getCapacity()) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	// ia cartonul de pe banda care coboara la gate si anunta serverul
