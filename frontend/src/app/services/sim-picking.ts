@@ -22,4 +22,8 @@ export class SimPickingApi {
     confirm(station: number, sourceTote: string, targetTote: string): Observable<any> {
         return this.http.post<any>(API_BASE_URL + '/sim-picking/confirm', { station: station, sourceTote: sourceTote, targetTote: targetTote });
     }
+
+    toteFull(station: number, sourceTote: string, targetTote: string, pieces: number): Observable<any> {
+        return this.http.post<any>(API_BASE_URL + '/sim-picking/tote-full', { station: station, sourceTote: sourceTote, targetTote: targetTote, pieces: pieces });
+    }
 }

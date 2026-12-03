@@ -16,6 +16,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import ro.demo.usersbackend.dto.SimConfirmRequest;
 import ro.demo.usersbackend.dto.SimStationResponse;
+import ro.demo.usersbackend.dto.SimToteFullRequest;
 import ro.demo.usersbackend.service.SimPickingService;
 
 // adresele statiei de picking din simulator, logica e in SimPickingService
@@ -53,6 +54,22 @@ public class SimPickingController {
 		try {
 			return ResponseEntity.ok(Map.of("message",
 					simPickingService.confirm(station, request.sourceTote(), request.targetTote(), authentication.getName())));
+		} catch (ResponseStatusException e) {
+			log.error("Sim picking: {}", e.getReason());
+			return ResponseEntity.badRequest().body(Map.of("message", e.getReason()));
+		}
+	}
+
+	@PostMapping("/tote-full")
+	public ResponseEntity<Map<String, String>> toteFull(@RequestBody SimToteFullRequest request,
+			Authentication authentication) {
+		int station = request.station() == null ? 1 : request.station();
+		int pieces = request.pieces() == null ? 0 : request.pieces();
+		log.info("Sim picking: {} pressed Tote Full for tote {}, {} pieces fit, zone {}", authentication.getName(),
+				request.targetTote(), pieces, station);
+		try {
+			return ResponseEntity.ok(Map.of("message", simPickingService.toteFull(station, request.sourceTote(),
+					request.targetTote(), pieces, authentication.getName())));
 		} catch (ResponseStatusException e) {
 			log.error("Sim picking: {}", e.getReason());
 			return ResponseEntity.badRequest().body(Map.of("message", e.getReason()));

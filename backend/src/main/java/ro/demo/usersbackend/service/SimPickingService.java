@@ -120,15 +120,7 @@ public class SimPickingService {
 				String pttt = stationPoint(Constants.PTTT_POINTS, station);
 				LoadUnit source = findToteAt(session, sourceBarcode, ptts);
 				LoadUnit target = findToteAt(session, targetBarcode, pttt);
-
-				// sursa a fost deja confirmata si pleaca (are TO activ), dar baza o vede pe PTTS pana ajunge la
-				// urmatorul punct; un release acum ar da drumul tote-ului urmator, neconfirmat
-				if (!session.createNamedQuery(TransportOrder.FIND_ACTIVE_BY_LOAD_UNIT, TransportOrder.class)
-						.setParameter("loadUnit", source).setParameter("status", TransportOrderStatus.ACTIVE)
-						.getResultList().isEmpty()) {
-					throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-							"Tote " + sourceBarcode + " is already leaving, wait for the next tote");
-				}
+				checkNotLeaving(session, source);
 
 				RetrievalOrder order = chooseOrder(source, target, ptts);
 				if (order == null) {
@@ -175,6 +167,123 @@ public class SimPickingService {
 				setReturnValue("Moved to " + targetBarcode + ", the order " + order.getOrderId() + " needs more totes");
 			}
 		}.run();
+	}
+
+	// Tote Full: in tote-ul tinta mai incap doar pieces bucati din marfa orderului care e in sursa
+	// mutam exact atatea (la nevoie impartim un stock item), tinta pleaca la OUT, sursa ramane in statie,
+	// iar restul merge in urmatorul tote gol care vine in PTTT (cu Confirm sau iar cu Tote Full)
+	// pieces = 0: tinta e deja plina cu marfa orderului de la un tote sursa de dinainte
+	public String toteFull(int station, String sourceBarcode, String targetBarcode, int pieces, String user) {
+		stationPoint(Constants.PTTS_POINTS, station);
+		String takenBy = locks.occupyZone(station, user);
+		if (takenBy != null) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Zone " + station + " is used by " + takenBy);
+		}
+		return new WithSessionAndTransaction<String>() {
+			@Override
+			protected void executeBusinessLogic(Session session) {
+				String ptts = stationPoint(Constants.PTTS_POINTS, station);
+				String pttt = stationPoint(Constants.PTTT_POINTS, station);
+				LoadUnit source = findToteAt(session, sourceBarcode, ptts);
+				LoadUnit target = findToteAt(session, targetBarcode, pttt);
+				checkNotLeaving(session, source);
+
+				RetrievalOrder order = chooseOrder(source, target, ptts);
+				if (order == null) {
+					throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+							"Tote " + sourceBarcode + " has nothing to pick here, press Confirm");
+				}
+
+				// marfa orderului din sursa si cate bucati are in total
+				List<StockItem> items = new ArrayList<>();
+				int total = 0;
+				for (StockItem item : source.getStockItems()) {
+					if (item.getReservation() != null
+							&& item.getReservation().getRetrievalOrderLine().getOrder().getId().equals(order.getId())) {
+						items.add(item);
+						total = total + item.getTotalQuantity();
+					}
+				}
+				if (pieces < 0 || pieces >= total) {
+					throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+							"Enter how many of the " + total + " pieces fit in tote " + targetBarcode
+									+ ". If all of them fit, press Confirm");
+				}
+				if (pieces == 0 && !order.equals(target.getShippingOrder())) {
+					throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+							"Tote " + targetBarcode + " is empty, put at least one piece in it");
+				}
+
+				int remaining = pieces;
+				for (StockItem item : items) {
+					if (remaining == 0) {
+						break;
+					}
+					if (item.getTotalQuantity() <= remaining) {
+						remaining = remaining - item.getTotalQuantity();
+						item.setLoadUnit(target);
+					} else {
+						splitInto(session, item, remaining, target);
+						remaining = 0;
+					}
+				}
+				log.info("Sim picking: {} pieces moved from {} to {} for order {}, tote {} is full", pieces,
+						sourceBarcode, targetBarcode, order.getOrderId(), targetBarcode);
+
+				if (order.getPickedBy() == null) {
+					order.setPickedBy(user);
+				}
+				target.setShippingOrder(order);
+				updateStatus(order);
+				new TransportOrderRepository(session).insert(new TransportOrder(location(session, pttt),
+						location(session, Constants.OUT), TransportOrderStatus.ACTIVE, target));
+				release(pttt);
+				setReturnValue("Tote " + targetBarcode + " goes to " + Constants.OUT + ", put the other "
+						+ (total - pieces) + " pieces of order " + order.getOrderId() + " in the next tote");
+			}
+		}.run();
+	}
+
+	// muta in tinta doar pieces bucati din item; restul ramane in sursa, rezervat pe aceeasi linie
+	// daca bucatile nu ies din pachete intregi, deschidem pachetele (item-ul trece pe bucati)
+	private void splitInto(Session session, StockItem item, int pieces, LoadUnit target) {
+		int size = item.getArticlePackagingUnitType().getPackagingUnitType().getQuantity();
+		if (pieces % size != 0) {
+			item.setQuantity(item.getTotalQuantity());
+			item.setArticlePackagingUnitType(piecePackaging(session, item));
+			size = 1;
+		}
+		item.setQuantity(item.getQuantity() - pieces / size);
+		StockItem moved = new StockItem(item.getArticlePackagingUnitType(), pieces / size, target);
+		session.persist(moved);
+
+		RetrievalOrderLine line = item.getReservation().getRetrievalOrderLine();
+		Reservation reservation = new Reservation();
+		reservation.setStockItem(moved);
+		reservation.setRetrievalOrderLine(line);
+		session.persist(reservation);
+		moved.setReservation(reservation);
+		line.getReservations().add(reservation); // ca updateStatus sa vada si partea mutata acum
+	}
+
+	private ArticlePackagingUnitType piecePackaging(Session session, StockItem item) {
+		return session
+				.createNamedQuery(ArticlePackagingUnitType.SINGLE_UNIT_BY_ARTICLE, ArticlePackagingUnitType.class)
+				.setParameter("article", item.getArticlePackagingUnitType().getArticle()).setMaxResults(1)
+				.uniqueResultOptional()
+				.orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Article "
+						+ item.getArticlePackagingUnitType().getArticle().getBarcode() + " has no piece packaging"));
+	}
+
+	// sursa a fost deja confirmata si pleaca (are TO activ), dar baza o vede pe PTTS pana ajunge la
+	// urmatorul punct; un release acum ar da drumul tote-ului urmator, neconfirmat
+	private void checkNotLeaving(Session session, LoadUnit source) {
+		if (!session.createNamedQuery(TransportOrder.FIND_ACTIVE_BY_LOAD_UNIT, TransportOrder.class)
+				.setParameter("loadUnit", source).setParameter("status", TransportOrderStatus.ACTIVE)
+				.getResultList().isEmpty()) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+					"Tote " + source.getBarcode() + " is already leaving, wait for the next tote");
+		}
 	}
 
 	public void leave(int station, String user) {

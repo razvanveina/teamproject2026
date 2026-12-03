@@ -25,6 +25,11 @@ export class SimPicking implements OnInit, OnDestroy {
   takenBy = signal<string | null>(null);
   message = signal('');
 
+  // Tote Full: intrebam cate bucati mai incap in tote-ul tinta
+  askingPieces = signal(false);
+  askText = signal('');
+  piecesFit = signal(0);
+
   ngOnInit(): void {
     const requested = Number(this.route.snapshot.queryParamMap.get('station'));
     if (Number.isInteger(requested) && requested > 0) {
@@ -44,6 +49,7 @@ export class SimPicking implements OnInit, OnDestroy {
 
   selectStation(station: number): void {
     this.station.set(station);
+    this.askingPieces.set(false);
     this.leaving = '';
     this.targetLeaving = '';
     this.message.set('');
@@ -109,7 +115,7 @@ export class SimPicking implements OnInit, OnDestroy {
       return 'Zone ' + this.station() + ' is used by ' + this.takenBy() + '. Choose another zone or wait until it is free';
     }
     if (this.target() === null) {
-      return 'Waiting for an empty target tote at PTTT' + this.station();
+      return this.message() + ' Waiting for an empty target tote at PTTT' + this.station();
     }
     if (this.source() === null) {
       return this.message() + ' Waiting for the next source tote at PTTS' + this.station();
@@ -145,6 +151,36 @@ export class SimPicking implements OnInit, OnDestroy {
           this.targetLeaving = target.barcode;
           this.target.set(null);
         }
+      },
+    });
+  }
+
+  // butonul Tote Full deschide (sau inchide) intrebarea cu cate bucati mai incap
+  onToteFull(): void {
+    this.askingPieces.set(!this.askingPieces());
+    this.askText.set('How many pieces still fit in tote ' + this.target().barcode + '?');
+    this.piecesFit.set(0);
+  }
+
+  onToteFullConfirm(): void {
+    const source = this.source();
+    const target = this.target();
+    const zone = this.station();
+    const pieces = this.piecesFit();
+    this.log.action('SIM PICKING zone ' + zone + ' tote full ' + target.barcode + ', ' + pieces + ' pieces fit');
+    this.api.toteFull(zone, source.barcode, target.barcode, pieces).subscribe({
+      next: (res: any) => {
+        this.askingPieces.set(false);
+        if (zone !== this.station()) {
+          return;
+        }
+        // tinta pleaca la OUT, sursa ramane in statie pentru urmatorul tote gol
+        this.message.set(res.message + '.');
+        this.targetLeaving = target.barcode;
+        this.target.set(null);
+      },
+      error: (err: any) => {
+        this.askText.set(err.error?.message ?? 'Tote Full did not work');
       },
     });
   }

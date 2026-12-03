@@ -118,6 +118,17 @@ button:disabled {
     background: linear-gradient(110deg, #172b4d, #203b5e);
 }
 
+.full {
+    background: darkorange;
+}
+
+.pieces {
+    width: 100px;
+    margin-left: 20px;
+    padding: 8px;
+    font-size: 26px;
+}
+
 .zone {
     margin-left: auto;
     margin-right: 20px;
