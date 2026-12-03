@@ -158,12 +158,7 @@ public abstract class DecisionPointHandler extends PointHandler {
 		boolean room = new WithSessionAndTransaction<Boolean>() {
 			@Override
 			protected void executeBusinessLogic(Session session) {
-				long inStation = session.createNamedQuery(LoadUnit.COUNT_BY_LOCATION_NAME, Long.class)
-						.setParameter("name", ptts).getSingleResult();
-				long inLane = session.createNamedQuery(TransportOrder.COUNT_IN_LANE_TO_TARGET, Long.class)
-						.setParameter("active", TransportOrderStatus.ACTIVE).setParameter("target", ptts)
-						.setParameter("point", point).setParameter("barcode", loadUnit).getSingleResult();
-				setReturnValue(inStation + inLane < Constants.PTTS_LANE_SLOTS + 1);
+				setReturnValue(hasRoom(session, ptts, loadUnit));
 			}
 		}.run();
 
@@ -242,6 +237,12 @@ public abstract class DecisionPointHandler extends PointHandler {
 					isEnteringOwnStation = false;
 				}
 
+				// banda statiei e plina: nu intram, mergem la DP-ul urmator si revenim prin bucla
+				if (isEnteringOwnStation && !hasRoom(session, ownStation, loadUnitBarcode)) {
+					log.info("{}: lane to {} is full, load unit {} goes on", point, ownStation, loadUnitBarcode);
+					isEnteringOwnStation = false;
+				}
+
 				String nextTargetName;
 				if (isEnteringOwnStation) {
 					nextTargetName = ownStation;
@@ -258,6 +259,16 @@ public abstract class DecisionPointHandler extends PointHandler {
 				setReturnValue(isEnteringOwnStation ? 0 : 1);
 			}
 		}.run();
+	}
+
+	// e loc pe banda statiei: tote-ul din statie + cele deja intrate pe banda spre ea
+	private boolean hasRoom(Session session, String ptts, String barcode) {
+		long inStation = session.createNamedQuery(LoadUnit.COUNT_BY_LOCATION_NAME, Long.class)
+				.setParameter("name", ptts).getSingleResult();
+		long inLane = session.createNamedQuery(TransportOrder.COUNT_IN_LANE_TO_TARGET, Long.class)
+				.setParameter("active", TransportOrderStatus.ACTIVE).setParameter("target", ptts)
+				.setParameter("point", point).setParameter("barcode", barcode).getSingleResult();
+		return inStation + inLane < Constants.PTTS_LANE_SLOTS + 1;
 	}
 
 	private boolean isStationFree(Session session, Location station) {

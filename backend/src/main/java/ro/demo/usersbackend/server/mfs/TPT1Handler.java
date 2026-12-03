@@ -9,6 +9,7 @@ import ro.demo.usersbackend.core.persistence.WithSessionAndTransaction;
 import ro.demo.usersbackend.entity.LoadUnit;
 import ro.demo.usersbackend.entity.StorageLocation;
 import ro.demo.usersbackend.entity.TransportOrder;
+import ro.demo.usersbackend.entity.TransportOrderErrorReason;
 import ro.demo.usersbackend.entity.TransportOrderStatus;
 import ro.demo.usersbackend.messaging.MfsMessages;
 import ro.demo.usersbackend.messaging.MfsMessages.Arrived;
@@ -52,6 +53,16 @@ public class TPT1Handler extends PointHandler {
 				.setParameter("loadUnit", loadUnit).setParameter("status", TransportOrderStatus.ACTIVE)
 				.getResultList()) {
 			if (!Constants.CONVEYOR_POINTS.contains(order.getTarget().getName())) {
+				// locul a fost ales cand tote-ul a plecat; daca intre timp l-a ocupat alt tote, TO-ul
+				// trece pe ERROR si tote-ul primeste mai jos un loc liber nou
+				if (order.getTarget() instanceof StorageLocation && order.getTarget().getLoadUnit() != null
+						&& !order.getTarget().getLoadUnit().equals(loadUnit)) {
+					order.setErrorReason(TransportOrderErrorReason.TARGET_LOCATION_OCCUPIED);
+					order.setStatus(TransportOrderStatus.ERROR);
+					log.warn("{}: {} is taken by {}, transport order {} set to ERROR", Constants.TPT1,
+							order.getTarget().getName(), order.getTarget().getLoadUnit().getBarcode(), order.getId());
+					break;
+				}
 				loadUnit.setLocation(order.getTarget());
 				order.setStatus(TransportOrderStatus.FINISHED);
 				log.info("{}: load unit {} delivered to {}, transport order {} finished", Constants.TPT1, barcode,

@@ -67,9 +67,12 @@ public class AutomaticRetrievalService extends AbstractProcess {
 
 	// ACK_GET confirma ca TPS1 a luat tote-ul, restul telegramelor (ARRIVED) merg
 	// la handlerul punctului
+	// citim mesajele cel mult REPLIES_TIME_LIMIT pe tura: cand multe tote-uri merg pe banda mesajele
+	// vin continuu, iar fara limita bucla nu se mai termina si nu se mai trimit tote-uri noi pe banda
 	private void receiveReplies() throws JMSException {
+		long until = System.currentTimeMillis() + Constants.REPLIES_TIME_LIMIT;
 		Message message;
-		while ((message = replies.receive(Constants.ACK_GET_WAIT)) != null) {
+		while (System.currentTimeMillis() < until && (message = replies.receive(Constants.ACK_GET_WAIT)) != null) {
 			try {
 				String text = ((TextMessage) message).getText();
 				log.info("SIM -> SERVER [{}] {}", MfsMessages.RESPONSE_QUEUE, text);
