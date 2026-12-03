@@ -72,6 +72,9 @@ public class RetrievalOrder {
 	@Column(nullable = false)
 	private boolean automatic;
 
+	@Column(nullable = false)
+	private boolean qc;
+
 	@Column(length = 50)
 	private String shippingUser;
 
@@ -120,6 +123,14 @@ public class RetrievalOrder {
 
 	public void setAutomatic(boolean automatic) {
 		this.automatic = automatic;
+	}
+
+	public boolean isQc() {
+		return qc;
+	}
+
+	public void setQc(boolean qc) {
+		this.qc = qc;
 	}
 
 	public String getShippingUser() {
