@@ -15,6 +15,7 @@ import java.awt.Point;
 import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.awt.Shape;
+import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseWheelEvent;
@@ -36,6 +37,7 @@ import java.util.stream.Stream;
 import javax.swing.DefaultListCellRenderer;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
+import javax.swing.JComponent;
 import javax.swing.JDialog;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
@@ -45,6 +47,7 @@ import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JPopupMenu;
 import javax.swing.JTextField;
+import javax.swing.KeyStroke;
 import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
 import javax.swing.Timer;
@@ -101,6 +104,9 @@ public class SimWindow extends JPanel {
 			frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
 			frame.add(this);
 			frame.pack();
+			frame.getRootPane().registerKeyboardAction(
+					e -> frame.dispatchEvent(new WindowEvent(frame, WindowEvent.WINDOW_CLOSING)),
+					KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), JComponent.WHEN_IN_FOCUSED_WINDOW);
 			frame.addWindowListener(new WindowAdapter() {
 				@Override
 				public void windowClosing(WindowEvent e) {
@@ -468,8 +474,8 @@ public class SimWindow extends JPanel {
 		if (drawingPoint == null) {
 			return Optional.empty();
 		}
-		return sim.getEntities().stream().map(entity -> entity.toteBarcodeAt(drawingPoint))
-				.flatMap(Optional::stream).findFirst();
+		return sim.getEntities().stream().map(entity -> entity.toteBarcodeAt(drawingPoint)).flatMap(Optional::stream)
+				.findFirst();
 	}
 
 	private void showLoadUnitInfo(String barcode) {

@@ -376,94 +376,84 @@ public class Sim {
 	}
 
 	public void run(String[] args) {
-		Conveyor c1 = add(new Conveyor("C01", 12, new Point(58, 440), 560, 300, 120, 300, 120, 560));
-		Conveyor c2 = add(new Conveyor("C02", 3, new Point(654, 524), 560, 560, 768, 560));
-		Conveyor c3 = add(new Conveyor("C03", 3, new Point(1764, 520), 1728, 560, 1728, 480, 1500, 480, 1500, 380));
-		Conveyor c4 = add(new Conveyor("C04", 3, new Point(654, 345), 768, 300, 560, 300));
-		Conveyor c5 = add(new Conveyor("C05", 2, new Point(804, 220), 768, 300, 768, 130));
-		Conveyor c6 = add(new Conveyor("C06", 2, new Point(498, 220), 560, 130, 560, 300));
-		Conveyor c7 = add(
-				new Conveyor("C07", Constants.PTTS_LANE_SLOTS, new Point(498, 705), 560, 560, 560, 690, 664, 690));
-		Conveyor c8 = add(new Conveyor("C08", 3, new Point(804, 630), 664, 690, 768, 690, 768, 560));
-		Conveyor c9 = add(new Conveyor("C09", 6, new Point(1910, 945), 1728, 900, 2100, 900));
-		Conveyor c10 = add(new Conveyor("C10", 2, new Point(172, 524), 120, 560, 240, 560));
-		Conveyor c11 = add(new Conveyor("C11", 5, new Point(58, 730), 120, 560, 120, 900));
-		Conveyor c12 = add(new Conveyor("C12", 2, new Point(172, 945), 120, 900, 240, 900));
-		Conveyor c14 = add(new Conveyor("C14", 2, new Point(1580, 342), 1660, 380, 1500, 380));
-		Conveyor c15 = add(new Conveyor("C15", 15, new Point(1130, 345), 1500, 380, 1500, 300, 768, 300));
+		Conveyor c1 = add(new Conveyor("C01", new Point(58, 440), 560, 300, 120, 300, 120, 560));
+		Conveyor c2 = add(new Conveyor("C02", new Point(654, 524), 560, 560, 768, 560));
+		Conveyor c3 = add(new Conveyor("C03", new Point(1764, 520), 1728, 560, 1728, 480, 1500, 480, 1500, 380));
+		Conveyor c4 = add(new Conveyor("C04", new Point(654, 345), 768, 300, 560, 300));
+		Conveyor c5 = add(new Conveyor("C05", new Point(804, 220), 768, 300, 768, 130));
+		Conveyor c6 = add(new Conveyor("C06", new Point(498, 220), 560, 130, 560, 300));
+		Conveyor c7 = add(new Conveyor("C07", new Point(498, 705), 560, 560, 560, 690, 664, 690));
+		Conveyor c8 = add(new Conveyor("C08", new Point(804, 630), 664, 690, 768, 690, 768, 560));
+		Conveyor c9 = add(new Conveyor("C09", new Point(1910, 945), 1728, 900, 2100, 900));
+		Conveyor c10 = add(new Conveyor("C10", new Point(172, 524), 120, 560, 240, 560));
+		Conveyor c11 = add(new Conveyor("C11", new Point(58, 730), 120, 560, 120, 900));
+		Conveyor c12 = add(new Conveyor("C12", new Point(172, 945), 120, 900, 240, 900));
+		Conveyor c14 = add(new Conveyor("C14", new Point(1580, 342), 1660, 380, 1500, 380));
+		Conveyor c15 = add(new Conveyor("C15", new Point(1130, 345), 1500, 380, 1500, 300, 768, 300));
 
-		Conveyor c16 = add(
-				new Conveyor("C16", Constants.PTTT_LANE_SLOTS, new Point(498, 840), 560, 900, 560, 770, 664, 770));
-		Conveyor c17 = add(new Conveyor("C17", 3, new Point(804, 805), 664, 770, 768, 770, 768, 900));
-		Conveyor c18 = add(new Conveyor("C18", 3, new Point(650, 945), 560, 900, 768, 900));
-		Conveyor c19 = add(new Conveyor("C19", 1, new Point(808, 524), 768, 560, 880, 560));
-		Conveyor c20 = add(
-				new Conveyor("C20", Constants.PTTS_LANE_SLOTS, new Point(828, 705), 880, 560, 880, 690, 984, 690));
-		Conveyor c21 = add(new Conveyor("C21", 3, new Point(1124, 630), 984, 690, 1088, 690, 1088, 560));
-		Conveyor c22 = add(new Conveyor("C22", 3, new Point(970, 524), 880, 560, 1088, 560));
-		Conveyor c23 = add(new Conveyor("C23", 1, new Point(1128, 524), 1088, 560, 1200, 560));
-		Conveyor c24 = add(
-				new Conveyor("C24", Constants.PTTS_LANE_SLOTS, new Point(1148, 705), 1200, 560, 1200, 690, 1304, 690));
-		Conveyor c25 = add(new Conveyor("C25", 3, new Point(1444, 630), 1304, 690, 1408, 690, 1408, 560));
-		Conveyor c26 = add(new Conveyor("C26", 3, new Point(1290, 524), 1200, 560, 1408, 560));
-		Conveyor c27 = add(new Conveyor("C27", 1, new Point(808, 945), 768, 900, 880, 900));
-		Conveyor c28 = add(
-				new Conveyor("C28", Constants.PTTT_LANE_SLOTS, new Point(828, 865), 880, 900, 880, 770, 984, 770));
-		Conveyor c29 = add(new Conveyor("C29", 3, new Point(1124, 805), 984, 770, 1088, 770, 1088, 900));
-		Conveyor c30 = add(new Conveyor("C30", 3, new Point(970, 945), 880, 900, 1088, 900));
-		Conveyor c31 = add(new Conveyor("C31", 1, new Point(1128, 945), 1088, 900, 1200, 900));
-		Conveyor c32 = add(
-				new Conveyor("C32", Constants.PTTT_LANE_SLOTS, new Point(1148, 865), 1200, 900, 1200, 770, 1304, 770));
-		Conveyor c33 = add(new Conveyor("C33", 3, new Point(1444, 805), 1304, 770, 1408, 770, 1408, 900));
-		Conveyor c34 = add(new Conveyor("C34", 3, new Point(1290, 945), 1200, 900, 1408, 900));
-		Conveyor c35 = add(new Conveyor("C35", 8, new Point(2240, 1010), 2100, 900, 2200, 900, 2200, 1120, 2000, 1120));
-		Conveyor c13 = add(new Conveyor("C13", 27, new Point(790, 1045), 1728, 900, 1728, 1000, 120, 1000, 120, 900));
-		Conveyor c43 = add(new Conveyor("C43", 3, new Point(1960, 960), 2100, 900, 2100, 1000, 1753, 1000));
+		Conveyor c16 = add(new Conveyor("C16", new Point(498, 840), 560, 900, 560, 770, 664, 770));
+		Conveyor c17 = add(new Conveyor("C17", new Point(804, 805), 664, 770, 768, 770, 768, 900));
+		Conveyor c18 = add(new Conveyor("C18", new Point(650, 945), 560, 900, 768, 900));
+		Conveyor c19 = add(new Conveyor("C19", new Point(808, 524), 768, 560, 880, 560));
+		Conveyor c20 = add(new Conveyor("C20", new Point(828, 705), 880, 560, 880, 690, 984, 690));
+		Conveyor c21 = add(new Conveyor("C21", new Point(1124, 630), 984, 690, 1088, 690, 1088, 560));
+		Conveyor c22 = add(new Conveyor("C22", new Point(970, 524), 880, 560, 1088, 560));
+		Conveyor c23 = add(new Conveyor("C23", new Point(1128, 524), 1088, 560, 1200, 560));
+		Conveyor c24 = add(new Conveyor("C24", new Point(1148, 705), 1200, 560, 1200, 690, 1304, 690));
+		Conveyor c25 = add(new Conveyor("C25", new Point(1444, 630), 1304, 690, 1408, 690, 1408, 560));
+		Conveyor c26 = add(new Conveyor("C26", new Point(1290, 524), 1200, 560, 1408, 560));
+		Conveyor c27 = add(new Conveyor("C27", new Point(808, 945), 768, 900, 880, 900));
+		Conveyor c28 = add(new Conveyor("C28", new Point(828, 865), 880, 900, 880, 770, 984, 770));
+		Conveyor c29 = add(new Conveyor("C29", new Point(1124, 805), 984, 770, 1088, 770, 1088, 900));
+		Conveyor c30 = add(new Conveyor("C30", new Point(970, 945), 880, 900, 1088, 900));
+		Conveyor c31 = add(new Conveyor("C31", new Point(1128, 945), 1088, 900, 1200, 900));
+		Conveyor c32 = add(new Conveyor("C32", new Point(1148, 865), 1200, 900, 1200, 770, 1304, 770));
+		Conveyor c33 = add(new Conveyor("C33", new Point(1444, 805), 1304, 770, 1408, 770, 1408, 900));
+		Conveyor c34 = add(new Conveyor("C34", new Point(1290, 945), 1200, 900, 1408, 900));
+		Conveyor c35 = add(new Conveyor("C35", new Point(2240, 1010), 2100, 900, 2200, 900, 2200, 1120, 2000, 1120));
+		Conveyor c13 = add(new Conveyor("C13", new Point(790, 1045), 1728, 900, 1728, 1000, 120, 1000, 120, 900));
+		Conveyor c43 = add(new Conveyor("C43", new Point(1960, 960), 2100, 900, 2100, 1000, 1753, 1000));
 
-		Conveyor c56 = add(
-				new Conveyor("C56", Constants.PTTS_LANE_SLOTS, new Point(178, 630), 240, 560, 240, 690, 344, 690));
-		Conveyor c57 = add(new Conveyor("C57", 3, new Point(484, 630), 344, 690, 448, 690, 448, 560));
-		Conveyor c58 = add(new Conveyor("C58", 3, new Point(334, 524), 240, 560, 448, 560));
-		Conveyor c59 = add(new Conveyor("C59", 1, new Point(488, 524), 448, 560, 560, 560));
-		Conveyor c60 = add(
-				new Conveyor("C60", Constants.PTTT_LANE_SLOTS, new Point(178, 840), 240, 900, 240, 770, 344, 770));
-		Conveyor c61 = add(new Conveyor("C61", 3, new Point(484, 805), 344, 770, 448, 770, 448, 900));
-		Conveyor c62 = add(new Conveyor("C62", 3, new Point(330, 945), 240, 900, 448, 900));
-		Conveyor c63 = add(new Conveyor("C63", 1, new Point(488, 945), 448, 900, 560, 900));
+		Conveyor c56 = add(new Conveyor("C56", new Point(178, 630), 240, 560, 240, 690, 344, 690));
+		Conveyor c57 = add(new Conveyor("C57", new Point(484, 630), 344, 690, 448, 690, 448, 560));
+		Conveyor c58 = add(new Conveyor("C58", new Point(334, 524), 240, 560, 448, 560));
+		Conveyor c59 = add(new Conveyor("C59", new Point(488, 524), 448, 560, 560, 560));
+		Conveyor c60 = add(new Conveyor("C60", new Point(178, 840), 240, 900, 240, 770, 344, 770));
+		Conveyor c61 = add(new Conveyor("C61", new Point(484, 805), 344, 770, 448, 770, 448, 900));
+		Conveyor c62 = add(new Conveyor("C62", new Point(330, 945), 240, 900, 448, 900));
+		Conveyor c63 = add(new Conveyor("C63", new Point(488, 945), 448, 900, 560, 900));
 
-		Conveyor c64 = add(new Conveyor("C64", 1, new Point(1448, 524), 1408, 560, 1520, 560));
-		Conveyor c65 = add(
-				new Conveyor("C65", Constants.PTTS_LANE_SLOTS, new Point(1468, 705), 1520, 560, 1520, 690, 1624, 690));
-		Conveyor c66 = add(new Conveyor("C66", 3, new Point(1764, 630), 1624, 690, 1728, 690, 1728, 560));
-		Conveyor c67 = add(new Conveyor("C67", 3, new Point(1610, 524), 1520, 560, 1728, 560));
-		Conveyor c68 = add(new Conveyor("C68", 1, new Point(1448, 945), 1408, 900, 1520, 900));
-		Conveyor c69 = add(
-				new Conveyor("C69", Constants.PTTT_LANE_SLOTS, new Point(1468, 865), 1520, 900, 1520, 770, 1624, 770));
-		Conveyor c70 = add(new Conveyor("C70", 3, new Point(1764, 805), 1624, 770, 1728, 770, 1728, 900));
-		Conveyor c71 = add(new Conveyor("C71", 3, new Point(1610, 945), 1520, 900, 1728, 900));
+		Conveyor c64 = add(new Conveyor("C64", new Point(1448, 524), 1408, 560, 1520, 560));
+		Conveyor c65 = add(new Conveyor("C65", new Point(1468, 705), 1520, 560, 1520, 690, 1624, 690));
+		Conveyor c66 = add(new Conveyor("C66", new Point(1764, 630), 1624, 690, 1728, 690, 1728, 560));
+		Conveyor c67 = add(new Conveyor("C67", new Point(1610, 524), 1520, 560, 1728, 560));
+		Conveyor c68 = add(new Conveyor("C68", new Point(1448, 945), 1408, 900, 1520, 900));
+		Conveyor c69 = add(new Conveyor("C69", new Point(1468, 865), 1520, 900, 1520, 770, 1624, 770));
+		Conveyor c70 = add(new Conveyor("C70", new Point(1764, 805), 1624, 770, 1728, 770, 1728, 900));
+		Conveyor c71 = add(new Conveyor("C71", new Point(1610, 945), 1520, 900, 1728, 900));
 
 		// linia de gate-uri: GP1 (x 1600) .. GP10 (x 430), din 130 in 130
-		Conveyor c36 = add(new Conveyor("C36", 3, new Point(1915, 1165), 2000, 1120, 1830, 1120));
-		Conveyor c37 = add(new Conveyor("C37", 3, new Point(1745, 1165), 1830, 1120, 1660, 1120));
-		Conveyor c38 = add(new Conveyor("C38", 3, new Point(1575, 1165), 1660, 1120, 1490, 1120));
-		Conveyor c44 = add(new Conveyor("C44", 3, new Point(1405, 1165), 1490, 1120, 1320, 1120));
-		Conveyor c45 = add(new Conveyor("C45", 3, new Point(1235, 1165), 1320, 1120, 1150, 1120));
-		Conveyor c46 = add(new Conveyor("C46", 3, new Point(1065, 1165), 1150, 1120, 980, 1120));
-		Conveyor c47 = add(new Conveyor("C47", 3, new Point(895, 1165), 980, 1120, 810, 1120));
-		Conveyor c48 = add(new Conveyor("C48", 3, new Point(725, 1165), 810, 1120, 640, 1120));
-		Conveyor c49 = add(new Conveyor("C49", 3, new Point(555, 1165), 640, 1120, 470, 1120));
+		Conveyor c36 = add(new Conveyor("C36", new Point(1915, 1165), 2000, 1120, 1830, 1120));
+		Conveyor c37 = add(new Conveyor("C37", new Point(1745, 1165), 1830, 1120, 1660, 1120));
+		Conveyor c38 = add(new Conveyor("C38", new Point(1575, 1165), 1660, 1120, 1490, 1120));
+		Conveyor c44 = add(new Conveyor("C44", new Point(1405, 1165), 1490, 1120, 1320, 1120));
+		Conveyor c45 = add(new Conveyor("C45", new Point(1235, 1165), 1320, 1120, 1150, 1120));
+		Conveyor c46 = add(new Conveyor("C46", new Point(1065, 1165), 1150, 1120, 980, 1120));
+		Conveyor c47 = add(new Conveyor("C47", new Point(895, 1165), 980, 1120, 810, 1120));
+		Conveyor c48 = add(new Conveyor("C48", new Point(725, 1165), 810, 1120, 640, 1120));
+		Conveyor c49 = add(new Conveyor("C49", new Point(555, 1165), 640, 1120, 470, 1120));
 
 		// benzile in jos spre gate-uri
-		Conveyor c39 = add(new Conveyor("C39", 5, new Point(1950, 1280), 2000, 1120, 2000, 1440));
-		Conveyor c40 = add(new Conveyor("C40", 5, new Point(1780, 1280), 1830, 1120, 1830, 1440));
-		Conveyor c41 = add(new Conveyor("C41", 5, new Point(1610, 1280), 1660, 1120, 1660, 1440));
-		Conveyor c42 = add(new Conveyor("C42", 5, new Point(1440, 1280), 1490, 1120, 1490, 1440));
-		Conveyor c50 = add(new Conveyor("C50", 5, new Point(1270, 1280), 1320, 1120, 1320, 1440));
-		Conveyor c51 = add(new Conveyor("C51", 5, new Point(1100, 1280), 1150, 1120, 1150, 1440));
-		Conveyor c52 = add(new Conveyor("C52", 5, new Point(930, 1280), 980, 1120, 980, 1440));
-		Conveyor c53 = add(new Conveyor("C53", 5, new Point(760, 1280), 810, 1120, 810, 1440));
-		Conveyor c54 = add(new Conveyor("C54", 5, new Point(590, 1280), 640, 1120, 640, 1440));
-		Conveyor c55 = add(new Conveyor("C55", 5, new Point(420, 1280), 470, 1120, 470, 1440));
+		Conveyor c39 = add(new Conveyor("C39", new Point(1950, 1280), 2000, 1120, 2000, 1440));
+		Conveyor c40 = add(new Conveyor("C40", new Point(1780, 1280), 1830, 1120, 1830, 1440));
+		Conveyor c41 = add(new Conveyor("C41", new Point(1610, 1280), 1660, 1120, 1660, 1440));
+		Conveyor c42 = add(new Conveyor("C42", new Point(1440, 1280), 1490, 1120, 1490, 1440));
+		Conveyor c50 = add(new Conveyor("C50", new Point(1270, 1280), 1320, 1120, 1320, 1440));
+		Conveyor c51 = add(new Conveyor("C51", new Point(1100, 1280), 1150, 1120, 1150, 1440));
+		Conveyor c52 = add(new Conveyor("C52", new Point(930, 1280), 980, 1120, 980, 1440));
+		Conveyor c53 = add(new Conveyor("C53", new Point(760, 1280), 810, 1120, 810, 1440));
+		Conveyor c54 = add(new Conveyor("C54", new Point(590, 1280), 640, 1120, 640, 1440));
+		Conveyor c55 = add(new Conveyor("C55", new Point(420, 1280), 470, 1120, 470, 1440));
 
 		InfoPoint ip1 = add(new InfoPoint(Constants.IP1, 560, 300, true));
 		InfoPoint ip2 = add(new InfoPoint(Constants.IP2, 768, 560));
@@ -491,6 +481,7 @@ public class Sim {
 		DecisionPoint dp11 = add(new DecisionPoint(Constants.DP11, 240, 900, true));
 		DecisionPoint dp12 = add(new DecisionPoint(Constants.DP12, 1520, 560));
 		DecisionPoint dp13 = add(new DecisionPoint(Constants.DP13, 1520, 900, true));
+
 		DecisionPoint gp1 = add(new DecisionPoint(Constants.GP1, 2000, 1120));
 		DecisionPoint gp2 = add(new DecisionPoint(Constants.GP2, 1830, 1120));
 		DecisionPoint gp3 = add(new DecisionPoint(Constants.GP3, 1660, 1120));

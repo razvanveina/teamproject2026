@@ -62,7 +62,7 @@ public class Conveyor extends Entity {
 	private Point sideJoin;
 	private boolean endsOnBelt;
 
-	public Conveyor(String name, int capacity, Point labelPositon, int... xy) {
+	public Conveyor(String name, Point labelPositon, int... xy) {
 		super(name);
 		this.totes = new LinkedList<>();
 		ready = true;
@@ -70,9 +70,6 @@ public class Conveyor extends Entity {
 		this.labelPositon = labelPositon;
 		pathCoordonates = Arrays.stream(xy).toArray();
 		this.capacity = capacityFromLength();
-		if (this.capacity != capacity) {
-			log.info("{}: capacity {} from its length, not {}", name, this.capacity, capacity);
-		}
 		computeTravelTimes();
 	}
 
