@@ -624,7 +624,9 @@ public class SimWindow extends JPanel {
 		drawZone(g, Constants.PICKING_ZONE_LABEL + " 1", 620, 640, 88, 172);
 		drawZone(g, Constants.PICKING_ZONE_LABEL + " 2", 940, 640, 88, 172);
 		drawZone(g, Constants.PICKING_ZONE_LABEL + " 3", 1260, 640, 88, 172);
-		drawZone(g, Constants.DECANTING_ZONE_LABEL, 1616, 380, 88, 92);
+		drawZone(g, Constants.PICKING_ZONE_LABEL + " 4", 300, 640, 88, 172);
+		drawZone(g, Constants.PICKING_ZONE_LABEL + " 5", 1580, 640, 88, 172);
+		drawZone(g, Constants.DECANTING_ZONE_LABEL, 1616, 330, 88, 92);
 		g.dispose();
 	}
 
