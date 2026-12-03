@@ -16,9 +16,8 @@ public final class Constants {
 	public static final String IN = "IN";
 	public static final String OUT1 = "OUT1";
 	public static final String OUT2 = "OUT2";
-	public static final String OUT3 = "OUT3";
 	public static final String OUT = "OUT";
-	public static final List<String> OUT_POINTS = List.of(OUT1, OUT2, OUT3);
+	public static final List<String> OUT_POINTS = List.of(OUT1, OUT2);
 	public static final String DECANTING = "DECANTING";
 	public static final String CONVEYOR = "CONVEYOR";
 	public static final String PICKING = "PICKING";
@@ -99,8 +98,8 @@ public final class Constants {
 	public static final List<String> PTTT_POINTS = List.of(PTTT1, PTTT2, PTTT3, PTTT4, PTTT5);
 
 	public static final List<String> CONVEYOR_POINTS = List.of(TPS1, TPS2, TPT1, IP1, IP2, IP3, IP4, IP5, IP6, IP7, IP8,
-			IP10, IP11, IP12, IP13, DP1, DP2, DP3, DP4, DP5, DP6, DP7, DP8, DP9, DP10, DP11, DP12, DP13, EMPTY, PTTS1,
-			PTTS2, PTTS3, PTTT1, PTTT2, PTTT3, PTTS4, PTTS5, PTTT4, PTTT5, GP1, GP2, GP3, GP4);
+			IP10, IP11, IP12, IP13, IP14, DP1, DP2, DP3, DP4, DP5, DP6, DP7, DP8, DP9, DP10, DP11, DP12, DP13, DP14, DP15, EMPTY, PTTS1,
+			PTTS2, PTTS3, PTTT1, PTTT2, PTTT3, PTTS4, PTTS5, PTTT4, PTTT5, GP1, GP2, GP3, GP4, GP5, GP6, GP7, GP8, GP9, GP10);
 	public static final List<String> PICKING_AREA_LOCATIONS = List.of(TPS1, TPS2, TPT1, IP3, DP2, IP1, DP3, DP1, PTTS1,
 			PTTS2, PTTS3, IP2, DP5, IP5, DP7, IP7, PTTS4, PTTS5, DP10, IP10, DP12, IP12);
 

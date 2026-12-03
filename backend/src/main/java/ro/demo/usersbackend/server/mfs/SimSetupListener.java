@@ -28,7 +28,7 @@ public final class SimSetupListener {
 	// punctele de banda plus OUT; gate-urile nu, cartonul de acolo a iesit deja
 	private static final List<String> SETUP_POINTS = Stream
 			.concat(Constants.CONVEYOR_POINTS.stream().filter(point -> !point.startsWith("GP")),
-					Stream.of(Constants.OUT))
+					Stream.concat(Stream.of(Constants.OUT), Constants.OUT_POINTS.stream()))
 			.toList();
 
 	private JMSContext context;

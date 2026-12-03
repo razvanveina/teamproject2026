@@ -1,27 +1,16 @@
 package ro.demo.usersbackend.server.mfs;
 
-import org.hibernate.Session;
-
 import ro.demo.usersbackend.common.Constants;
-import ro.demo.usersbackend.core.persistence.WithSessionAndTransaction;
-import ro.demo.usersbackend.entity.LoadUnit;
-import ro.demo.usersbackend.entity.LoadUnitType;
 
 public class DP15Handler extends DecisionPointHandler {
 	public DP15Handler() {
 		super(Constants.DP15);
 	}
 
-	// 0 = sus spre C03 (tote-uri goale), 1 = jos spre gate-uri (cartoane)
+	// DP15 la mijloc, dupa QC: aduna tote-urile de la QC (C73) si de pe banda de jos (C75)
+	// si le trimite pe singura iesire, C82 spre DP14 (zona de shipping)
 	@Override
 	protected int decide(String loadUnit, String target) {
-		return new WithSessionAndTransaction<Integer>() {
-			@Override
-			protected void executeBusinessLogic(Session session) {
-				LoadUnit unit = session.createNamedQuery(LoadUnit.BY_BARCODE, LoadUnit.class)
-						.setParameter("barcode", loadUnit).getSingleResult();
-				setReturnValue(unit.getType() == LoadUnitType.CARTON ? 1 : 0);
-			}
-		}.run();
+		return 0;
 	}
 }
