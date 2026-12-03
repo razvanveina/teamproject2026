@@ -53,18 +53,24 @@ public class DataController {
 		// rows
 		log.info("Data: {} with filters {}", entity, filters);
 		if (!new ClassPathResource("static/api/dialogs/" + entity + ".json").exists()) {
-			return select("SELECT * FROM " + tableNameOf(entity), new ArrayList<>());
+			return showBooleans(entity, select("SELECT * FROM " + tableNameOf(entity), new ArrayList<>()));
 		}
 
 		JsonNode columns = readJson(entity + ".json").get("columns");
 		JsonNode entitySpec = readJson("dialogs.json").get("entitySpec");
+		List<String> booleans = booleanColumns(entity);
 
 		String select = "SELECT t.*";
 		String joins = "";
 		Map<String, String> names = new HashMap<>();
 
 		for (JsonNode column : columns) {
-			names.put(column.get("field").asText(), "t." + column.get("field").asText());
+			String expression = "t." + column.get("field").asText();
+			// a boolean column is filtered and sorted as the text the user sees: true / false
+			if (booleans.contains(column.get("field").asText())) {
+				expression = "CASE WHEN " + expression + " = 1 THEN 'true' ELSE 'false' END";
+			}
+			names.put(column.get("field").asText(), expression);
 
 			if (column.has("lookup")) {
 				String field = column.get("field").asText(); // ARTICLE_ID
@@ -118,14 +124,18 @@ public class DataController {
 			paging = " ORDER BY " + sortField + " " + direction + tieBreaker;
 		}
 
-		return select(select + " FROM " + tableNameOf(entity) + " t" + joins + where + paging, params);
+		return showBooleans(entity,
+				select(select + " FROM " + tableNameOf(entity) + " t" + joins + where + paging, params));
 	}
 
-	// The columns of a table: name, type and if it can be empty
+	// The columns of a table: name, type and if it can be empty.
+	// A Java boolean is a NUMBER(1,0) in Oracle 19 (0 or 1): its type is sent as
+	// BOOLEAN
 	@GetMapping("/{entity}/columns")
 	public List<Map<String, Object>> columns(@PathVariable String entity) {
 		log.info("Data: columns of table {}", entity);
-		String sql = "SELECT COLUMN_NAME, DATA_TYPE, NULLABLE FROM USER_TAB_COLUMNS WHERE TABLE_NAME = ?";
+		String sql = "SELECT COLUMN_NAME, CASE WHEN DATA_TYPE = 'NUMBER' AND DATA_PRECISION = 1 AND DATA_SCALE = 0"
+				+ " THEN 'BOOLEAN' ELSE DATA_TYPE END AS DATA_TYPE, NULLABLE FROM USER_TAB_COLUMNS WHERE TABLE_NAME = ?";
 		List<Object> params = new ArrayList<>();
 		params.add(tableNameOf(entity).toUpperCase());
 		return select(sql, params);
@@ -153,7 +163,7 @@ public class DataController {
 			if (values.containsKey(name)) {
 				names.add(name);
 				marks.add("?");
-				params.add(values.get(name));
+				params.add(toDatabase(column, values.get(name)));
 			}
 		}
 
@@ -186,7 +196,7 @@ public class DataController {
 		if (rows.isEmpty()) {
 			throw new ResponseStatusException(HttpStatus.NOT_FOUND, entity + " " + id + " not found");
 		}
-		return rows.get(0);
+		return showBooleans(entity, rows).get(0);
 	}
 
 	@PutMapping("/{entity}/{id}")
@@ -207,7 +217,7 @@ public class DataController {
 			String name = (String) column.get("COLUMN_NAME");
 			if (values.containsKey(name)) {
 				sets.add(name + " = ?");
-				params.add(values.get(name));
+				params.add(toDatabase(column, values.get(name)));
 			}
 		}
 		params.add(id);
@@ -286,6 +296,44 @@ public class DataController {
 		}
 		List<Map<String, Object>> rows = select(sql, params);
 		return rows.isEmpty() ? null : (String) rows.get(0).get("NAME");
+	}
+
+	// The boolean columns of a table, e.g. AUTOMATIC
+	private List<String> booleanColumns(String entity) {
+		List<String> result = new ArrayList<>();
+		for (Map<String, Object> column : columns(entity)) {
+			if ("BOOLEAN".equals(column.get("DATA_TYPE"))) {
+				result.add((String) column.get("COLUMN_NAME"));
+			}
+		}
+		return result;
+	}
+
+	// 1 / 0 from the database become true / false for Angular
+	private List<Map<String, Object>> showBooleans(String entity, List<Map<String, Object>> rows) {
+		List<String> booleans = booleanColumns(entity);
+		for (Map<String, Object> row : rows) {
+			for (String name : booleans) {
+				if (row.get(name) instanceof Number) {
+					row.put(name, ((Number) row.get(name)).intValue() == 1);
+				}
+			}
+		}
+		return rows;
+	}
+
+	// true / false from Angular become 1 / 0 for the database (0 and 1 stay as they
+	// are)
+	private Object toDatabase(Map<String, Object> column, Object value) {
+		if ("BOOLEAN".equals(column.get("DATA_TYPE")) && value != null) {
+			if (value.toString().equalsIgnoreCase("true")) {
+				return 1;
+			}
+			if (value.toString().equalsIgnoreCase("false")) {
+				return 0;
+			}
+		}
+		return value;
 	}
 
 	// Runs a SELECT and gives every row as column name -> value (column names upper

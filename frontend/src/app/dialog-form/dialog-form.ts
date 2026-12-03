@@ -9,7 +9,7 @@ import { Title } from '@angular/platform-browser';
 interface FormField {
   field: string; // column name, e.g. "BARCODE"
   label: string; // text above the input, e.g. "Barcode"
-  type: string; // "number", "text", "select" or "lookup"
+  type: string; // "number", "text", "select" (also true/false) or "lookup"
   required: boolean; // true when the column cannot be empty
   choices: Choice[]; // the lines of the dropdown list (select and lookup)
   parent: string; // the field this one depends on, e.g. "ARTICLE_ID" (empty = none)
@@ -121,6 +121,13 @@ export class DialogForm implements OnInit {
               }
               if (dbColumn['NULLABLE'] === 'N') {
                 field.required = true;
+              }
+
+              // a boolean column: true or false
+              if (dbColumn['DATA_TYPE'] === 'BOOLEAN') {
+                field.type = 'select';
+                field.choices.push({ id: 'true', text: 'true', parentId: null });
+                field.choices.push({ id: 'false', text: 'false', parentId: null });
               }
 
               // fixed values, e.g. the status

@@ -6,7 +6,8 @@
   "columns": [
     { "field": "ID", "label": "ID" },
     { "field": "BARCODE", "label": "Barcode", "addable": true, "filterable": true },
-    { "field": "TYPE", "label": "Type", "addable": true, "options": ["PALLET", "CARTON"], "filterable": true, "editable": true },
-    { "field": "LOCATION_ID", "label": "Location", "addable": true, "lookup": { "entity": "Location" }, "filterable": true, "editable": true }
+    { "field": "TYPE", "label": "Type", "addable": true, "options": ["PALLET", "CARTON", "TOTE"], "filterable": true, "editable": true },
+    { "field": "LOCATION_ID", "label": "Location", "addable": true, "lookup": { "entity": "Location" }, "filterable": true, "editable": true },
+    { "field": "SHIPPING_ORDER_ID", "label": "Shipping order", "lookup": { "entity": "RetrievalOrder" }, "filterable": true, "editable": true }
   ]
 }

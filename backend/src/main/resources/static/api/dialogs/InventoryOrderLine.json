@@ -23,7 +23,11 @@
       "addable": true,
       "filterable": true
     },
+    { "field": "LOAD_UNIT_BARCODE", "label": "Load unit", "filterable": true },
+    { "field": "LOAD_UNIT_TYPE", "label": "Load unit type" },
     { "field": "STATUS", "label": "State" },
+    { "field": "STOCK_ADJUSTMENTS_CALCULATED", "label": "Adjustments calculated" },
+    { "field": "STOCK_UPDATED", "label": "Stock updated" },
     { "field": "COMPLETED_AT", "label": "Finished at" }
   ]
 }
