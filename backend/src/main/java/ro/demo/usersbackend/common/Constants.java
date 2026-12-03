@@ -3,6 +3,7 @@ package ro.demo.usersbackend.common;
 import java.awt.Color;
 import java.time.Duration;
 import java.util.List;
+import java.util.Map;
 
 import ro.demo.usersbackend.entity.RetrievalOrderStatus;
 import ro.demo.usersbackend.entity.TransportOrderStatus;
@@ -16,7 +17,7 @@ public final class Constants {
 	public static final String IN = "IN";
 	public static final String OUT1 = "OUT1";
 	public static final String OUT2 = "OUT2";
-	public static final String OUT = "OUT";
+	public static final String OUT = OUT1; // shipping-ul de acum lucreaza cu OUT1; OUT2 se leaga mai tarziu
 	public static final List<String> OUT_POINTS = List.of(OUT1, OUT2);
 	public static final String DECANTING = "DECANTING";
 	public static final String CONVEYOR = "CONVEYOR";
@@ -92,7 +93,9 @@ public final class Constants {
 	public static final String GP9 = "GP9";
 	public static final String GP10 = "GP10";
 
-	public static final String GATE_LINE_START = "C84";
+	// banda din fata fiecarui OUT pe care apare cartonul; merge inainte (IP14 -> C84) spre gate-uri
+	public static final Map<String, String> CARTON_LINE_BY_OUT = Map.of("OUT1", "C79", "OUT2", "C80");
+	public static final String GATE_LINE_START = "C79";
 
 	public static final List<String> PTTS_POINTS = List.of(PTTS1, PTTS2, PTTS3, PTTS4, PTTS5);
 	public static final List<String> PTTT_POINTS = List.of(PTTT1, PTTT2, PTTT3, PTTT4, PTTT5);

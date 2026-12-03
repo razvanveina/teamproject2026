@@ -157,11 +157,12 @@ public class SimPickingService {
 				routeSource(session, source, ptts);
 				release(ptts);
 				if (order.getStatus() == RetrievalOrderStatus.PICKED) {
+					String out = chooseOut(session);
 					new TransportOrderRepository(session).insert(new TransportOrder(location(session, pttt),
-							location(session, Constants.OUT), TransportOrderStatus.ACTIVE, target));
+							location(session, out), TransportOrderStatus.ACTIVE, target));
 					release(pttt);
 					setReturnValue("Order " + order.getOrderId() + " is complete, tote " + targetBarcode + " goes to "
-							+ Constants.OUT);
+							+ out);
 					return;
 				}
 				setReturnValue("Moved to " + targetBarcode + ", the order " + order.getOrderId() + " needs more totes");
@@ -235,10 +236,11 @@ public class SimPickingService {
 				}
 				target.setShippingOrder(order);
 				updateStatus(order);
+				String out = chooseOut(session);
 				new TransportOrderRepository(session).insert(new TransportOrder(location(session, pttt),
-						location(session, Constants.OUT), TransportOrderStatus.ACTIVE, target));
+						location(session, out), TransportOrderStatus.ACTIVE, target));
 				release(pttt);
-				setReturnValue("Tote " + targetBarcode + " goes to " + Constants.OUT + ", put the other "
+				setReturnValue("Tote " + targetBarcode + " goes to " + out + ", put the other "
 						+ (total - pieces) + " pieces of order " + order.getOrderId() + " in the next tote");
 			}
 		}.run();
@@ -350,6 +352,24 @@ public class SimPickingService {
 		new TransportOrderRepository(session).insert(new TransportOrder(location(session, from),
 				location(session, next), TransportOrderStatus.ACTIVE, source));
 		log.info("Sim picking: tote {} goes from {} to {}", barcode, from, next);
+	}
+
+	// OUT-ul cu cele mai putine tote-uri (aflate acolo sau pe drum spre el, cu TO deschis)
+	private String chooseOut(Session session) {
+		String best = Constants.OUT_POINTS.get(0);
+		long bestCount = Long.MAX_VALUE;
+		for (String out : Constants.OUT_POINTS) {
+			long count = session.createNamedQuery(LoadUnit.COUNT_BY_LOCATION_NAME, Long.class).setParameter("name", out)
+					.getSingleResult()
+					+ session.createNamedQuery(TransportOrder.COUNT_OPEN_BY_TARGET_NAME, Long.class)
+							.setParameter("target", out).setParameterList("open", Constants.OPEN_TRANSPORT_STATUSES)
+							.getSingleResult();
+			if (count < bestCount) {
+				best = out;
+				bestCount = count;
+			}
+		}
+		return best;
 	}
 
 	private Location location(Session session, String name) {

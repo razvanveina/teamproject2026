@@ -55,7 +55,7 @@ public class ShippingController {
 	public Map<String, String> confirmLoadUnit(@PathVariable String barcode,
 			@RequestParam(required = false) String carton, Authentication authentication) {
 		log.info("Shipping: {} confirmed load unit {}", authentication.getName(), barcode);
-		boolean releaseOut = false;
+		String releaseOut = null;
 		try {
 			synchronized (SHIPPING_LOCK) {
 				releaseOut = loadUnitService.finishLoadUnit(barcode, authentication.getName(), carton);
@@ -68,14 +68,14 @@ public class ShippingController {
 			throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, e.getMessage());
 		}
 
-		if (releaseOut) {
+		if (releaseOut != null) {
 			try {
-				StationControl.getInstance().release(Constants.OUT);
-				log.info("Shipping: tote {} released from {}", barcode, Constants.OUT);
+				StationControl.getInstance().release(releaseOut);
+				log.info("Shipping: tote {} released from {}", barcode, releaseOut);
 			} catch (Exception e) {
-				log.error("Shipping: tote {} not released from {} {}", barcode, Constants.OUT, e.toString());
+				log.error("Shipping: tote {} not released from {} {}", barcode, releaseOut, e.toString());
 				throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Order shipped, but tote " + barcode
-						+ " could not be released from " + Constants.OUT + ": " + e.getMessage());
+						+ " could not be released from " + releaseOut + ": " + e.getMessage());
 			}
 		}
 

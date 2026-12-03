@@ -11,6 +11,6 @@ public class DP9Handler extends DecisionPointHandler {
 	// la OUT merg doar tote-urile cu TO spre OUT (comenzi complete), restul (goale) se intorc la EMPTY
 	@Override
 	protected int decide(String loadUnit, String target) {
-		return Constants.OUT.equals(target) ? 0 : 1;
+		return Constants.OUT_POINTS.contains(target) ? 0 : 1;
 	}
 }

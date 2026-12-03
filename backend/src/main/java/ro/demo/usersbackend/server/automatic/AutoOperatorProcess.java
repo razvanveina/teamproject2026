@@ -41,6 +41,7 @@ public class AutoOperatorProcess extends AbstractProcess {
 
 	public static final String NAME = "autoOperator";
 	private static final String USER = "auto";
+	private static final long LABEL_WAIT = 500;
 	private static final int TRANSPORTS_PER_CYCLE = 5;
 
 	private final TransportOrderService transports = new TransportOrderService();
@@ -152,17 +153,21 @@ public class AutoOperatorProcess extends AbstractProcess {
 					LoadUnitResponse generated = loadUnits.chooseCarton(barcode, USER);
 					carton = generated.barcode();
 				}
-				if (loadUnits.finishLoadUnit(barcode, USER, carton)) {
-					StationControl.getInstance().release(Constants.OUT);
+				String releaseOut = loadUnits.finishLoadUnit(barcode, USER, carton);
+				if (releaseOut != null) {
+					StationControl.getInstance().release(releaseOut);
 				}
 				waitingLabels.put(carton, waiting.get("order"));
 				log.info("Auto operator: {} shipped in carton {} for order {}", barcode, carton, waiting.get("order"));
+				// eticheta se printeaza in cateva sute de ms; trimitem cartonul in acelasi ciclu, nu la urmatorul
+				Thread.sleep(LABEL_WAIT);
+				sendPrintedCartons();
 			} catch (ResponseStatusException e) {
 				log.warn("Auto operator: shipping {} {}", barcode, e.getReason());
 			} catch (Exception e) {
 				log.error("Auto operator: shipping {} {}", barcode, e.toString());
 			}
-			return; // OUT are un singur tote; urmatorul vine dupa release
+			// mergem mai departe: si celalalt OUT poate avea un tote care asteapta
 		}
 	}
 
@@ -171,6 +176,9 @@ public class AutoOperatorProcess extends AbstractProcess {
 		for (Map.Entry<String, String> entry : Map.copyOf(waitingLabels).entrySet()) {
 			String carton = entry.getKey();
 			try {
+				// ca operatorul: scaneaza intai cartonul (orderul lui devine al userului auto), apoi eticheta;
+				// altfel, dupa ce am scanat alt tote la celalalt OUT, eticheta e respinsa cu "Scan the load unit first"
+				loadUnits.findByBarcode(carton, USER);
 				String status = loadUnits.getLabelStatus(carton, USER).get("status");
 				if (!"PRINTED".equals(status)) {
 					continue;

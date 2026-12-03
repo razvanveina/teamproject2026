@@ -86,6 +86,24 @@ public class LoadUnitService {
 		}
 	}
 
+	// tote-ul / cartonul trebuie sa fie la unul din OUT-uri (OUT1, OUT2)
+	private void checkLoadUnitIsAtOut(LoadUnit loadUnit) {
+		String location = loadUnit.getLocation() == null ? "nowhere" : loadUnit.getLocation().getName();
+		if (!Constants.OUT_POINTS.contains(location)) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Load unit " + loadUnit.getBarcode() + " is at "
+					+ location + ". Bring it to " + String.join(" or ", Constants.OUT_POINTS) + " first");
+		}
+	}
+
+	// tote-urile si cartoanele de la toate OUT-urile
+	private List<LoadUnit> loadUnitsAtOuts(Session session) {
+		List<LoadUnit> atOuts = new ArrayList<>();
+		for (String out : Constants.OUT_POINTS) {
+			atOuts.addAll(new LoadUnitRepository(session).findByLocationName(out));
+		}
+		return atOuts;
+	}
+
 	private void checkIsCartonOrTote(LoadUnit loadUnit) {
 		if (loadUnit.getType() != LoadUnitType.CARTON && loadUnit.getType() != LoadUnitType.TOTE) {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
@@ -146,7 +164,7 @@ public class LoadUnitService {
 	// alta cutie a orderului care sta inca la OUT (nu a plecat spre gate)
 	private boolean otherCartonWaiting(Session session, RetrievalOrder order, LoadUnit carton) {
 		for (LoadUnit other : cartonsOfOrder(session, order)) {
-			if (!other.getBarcode().equals(carton.getBarcode()) && Constants.OUT.equals(other.getLocation().getName())
+			if (!other.getBarcode().equals(carton.getBarcode()) && Constants.OUT_POINTS.contains(other.getLocation().getName())
 					&& session.createNamedQuery(TransportOrder.FIND_ACTIVE_BY_LOAD_UNIT, TransportOrder.class)
 							.setParameter("loadUnit", other).setParameter("status", TransportOrderStatus.ACTIVE)
 							.getResultList().isEmpty()) {
@@ -196,13 +214,14 @@ public class LoadUnitService {
 		return barcode;
 	}
 
-	private LoadUnit findOrCreateGeneratedCarton(Session session) {
-		for (LoadUnit loadUnit : new LoadUnitRepository(session).findByLocationName(Constants.OUT)) {
+	// cutia goala de la OUT-ul tote-ului, sau una noua acolo
+	private LoadUnit findOrCreateGeneratedCarton(Session session, Location out) {
+		for (LoadUnit loadUnit : new LoadUnitRepository(session).findByLocationName(out.getName())) {
 			if (loadUnit.getType() == LoadUnitType.CARTON && loadUnit.getStockItems().isEmpty()) {
 				return loadUnit;
 			}
 		}
-		return findOrCreateEmptyCarton(session, generateCartonBarcode(session));
+		return findOrCreateEmptyCarton(session, generateCartonBarcode(session), out);
 	}
 
 	private List<StockItemResponse> toStockItemResponses(List<StockItem> items) {
@@ -219,7 +238,7 @@ public class LoadUnitService {
 		return responseItems;
 	}
 
-	private LoadUnit findOrCreateEmptyCarton(Session session, String cartonBarcode) {
+	private LoadUnit findOrCreateEmptyCarton(Session session, String cartonBarcode, Location out) {
 		String barcode = cartonBarcode.trim();
 		Optional<LoadUnit> existing = new LoadUnitRepository(session).findByBarcode(barcode);
 
@@ -233,7 +252,7 @@ public class LoadUnitService {
 				throw new ResponseStatusException(HttpStatus.CONFLICT,
 						"Carton " + barcode + " is already used. Take an empty carton");
 			}
-			carton.setLocation(findLocationByName(session, Constants.OUT));
+			carton.setLocation(out);
 			return carton;
 		}
 
@@ -241,15 +260,16 @@ public class LoadUnitService {
 		carton.setBarcode(barcode);
 		carton.setType(LoadUnitType.CARTON);
 		carton.setStockItems(new ArrayList<>());
-		carton.setLocation(findLocationByName(session, Constants.OUT));
+		carton.setLocation(out);
 		new LoadUnitRepository(session).insert(carton);
 		return carton;
 	}
 
-	private void sendCartonToGateLine(String cartonBarcode) {
+	// cartonul apare pe banda din fata OUT-ului lui si merge inainte spre gate-uri
+	private void sendCartonToGateLine(String cartonBarcode, String line) {
 		try (JMSContext context = new ActiveMQConnectionFactory(Broker.URL).createContext()) {
 			context.createProducer().send(context.createQueue(MfsMessages.FRONTEND_REQUEST_QUEUE), Constants.CREATE_LU
-					+ " " + cartonBarcode + " " + Constants.GATE_LINE_START + " " + LoadUnitType.CARTON.name());
+					+ " " + cartonBarcode + " " + line + " " + LoadUnitType.CARTON.name());
 		}
 	}
 
@@ -258,7 +278,7 @@ public class LoadUnitService {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
 					"Load unit " + barcode + " is a " + carton.getType() + ". Only a carton gets a label");
 		}
-		checkLoadUnitIsAt(carton, Constants.OUT);
+		checkLoadUnitIsAtOut(carton);
 		RetrievalOrder order = findOrderOfLoadUnit(carton);
 		checkShippedByUser(order, user, barcode);
 
@@ -380,7 +400,7 @@ public class LoadUnitService {
 			protected void executeBusinessLogic(Session session) {
 				LoadUnit loadUnit = findLoadUnitByBarcode(session, barcode);
 				checkIsCartonOrTote(loadUnit);
-				checkLoadUnitIsAt(loadUnit, Constants.OUT);
+				checkLoadUnitIsAtOut(loadUnit);
 				RetrievalOrder order = findOrderOfLoadUnit(loadUnit);
 
 				if (order.getStatus() == RetrievalOrderStatus.FINISHED) {
@@ -419,7 +439,7 @@ public class LoadUnitService {
 			@Override
 			protected void executeBusinessLogic(Session session) {
 				List<Map<String, String>> loadUnits = new ArrayList<>();
-				for (LoadUnit loadUnit : new LoadUnitRepository(session).findByLocationName(Constants.OUT)) {
+				for (LoadUnit loadUnit : loadUnitsAtOuts(session)) {
 					if (loadUnit.getType() != LoadUnitType.TOTE && loadUnit.getType() != LoadUnitType.CARTON) {
 						continue;
 					}
@@ -442,11 +462,11 @@ public class LoadUnitService {
 				if (tote.getType() != LoadUnitType.TOTE) {
 					throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Only a tote needs a carton");
 				}
-				checkLoadUnitIsAt(tote, Constants.OUT);
+				checkLoadUnitIsAtOut(tote);
 				RetrievalOrder order = findOrderOfLoadUnit(tote);
 				checkShippedByUser(order, user, toteBarcode);
 
-				LoadUnit carton = findOrCreateGeneratedCarton(session);
+				LoadUnit carton = findOrCreateGeneratedCarton(session, tote.getLocation());
 				setReturnValue(
 						new LoadUnitResponse(order.getOrderId(), carton.getBarcode(), carton.getType().toString(),
 								carton.getLocation().getName(), toStockItemResponses(carton.getStockItems())));
@@ -454,15 +474,15 @@ public class LoadUnitService {
 		}.run();
 	}
 
-	// true = tote automat, controllerul il elibereaza din OUT; run() a facut deja
+	// OUT-ul de eliberat (tote automat) sau null; run() a facut deja
 	// commit cand ajunge acolo
-	public boolean finishLoadUnit(String barcode, String user, String cartonBarcode) {
-		return new WithSessionAndTransaction<Boolean>() {
+	public String finishLoadUnit(String barcode, String user, String cartonBarcode) {
+		return new WithSessionAndTransaction<String>() {
 			@Override
 			protected void executeBusinessLogic(Session session) {
 				LoadUnit loadUnit = findLoadUnitByBarcode(session, barcode);
 				checkIsCartonOrTote(loadUnit);
-				checkLoadUnitIsAt(loadUnit, Constants.OUT);
+				checkLoadUnitIsAtOut(loadUnit);
 				RetrievalOrder order = findOrderOfLoadUnit(loadUnit);
 
 				checkShippedByUser(order, user, barcode);
@@ -478,7 +498,7 @@ public class LoadUnitService {
 					if (latestPrintJob == null || latestPrintJob.getStatus() == PrintJobStatus.ERROR) {
 						createLabel(session, order, loadUnit.getBarcode());
 					}
-					setReturnValue(false);
+					setReturnValue(null);
 					return;
 				}
 
@@ -488,7 +508,7 @@ public class LoadUnitService {
 						throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
 								"No carton was assigned to tote " + barcode + ". Scan the tote again");
 					}
-					LoadUnit carton = findOrCreateEmptyCarton(session, cartonBarcode);
+					LoadUnit carton = findOrCreateEmptyCarton(session, cartonBarcode, loadUnit.getLocation());
 					for (StockItem item : new ArrayList<>(loadUnit.getStockItems())) {
 						item.setLoadUnit(carton);
 					}
@@ -534,22 +554,21 @@ public class LoadUnitService {
 
 				if (loadUnit.getType() == LoadUnitType.TOTE) {
 					if (order.isAutomatic()) {
-						setReturnValue(true); // tote de pe banda, deci controllerul il elibereaza din OUT dupa commit
+						setReturnValue(loadUnit.getLocation().getName()); // tote de pe banda, deci controllerul il elibereaza din OUT dupa commit
 						return;
 					}
 					// flux manual: tote-ul gol merge cu stivuitorul la EMPTY_TOTES
 					transportOrderService.createTransportOrder(session, loadUnit,
 							findLocationByName(session, Constants.EMPTY_TOTES));
 				}
-				setReturnValue(false);
+				setReturnValue(null);
 			}
 		}.run();
 	}
 
 	public void confirmLabelAndSendCartonToGate(String barcode, String scannedLabel, String user) {
-		// true = gate-ul e pe banda, cartonul trebuie pus pe linia de gate-uri dupa
-		// commit
-		boolean onConveyor = new WithSessionAndTransaction<Boolean>() {
+		// banda pe care punem cartonul dupa commit (cea din fata OUT-ului lui); null = gate manual
+		String cartonLine = new WithSessionAndTransaction<String>() {
 			@Override
 			protected void executeBusinessLogic(Session session) {
 				LoadUnit carton = findLoadUnitByBarcode(session, barcode);
@@ -574,7 +593,7 @@ public class LoadUnitService {
 
 				if (!Constants.CONVEYOR_GATES.contains(gate.getName())) {
 					carton.setLocation(gate); // gate manual, ca inainte
-					setReturnValue(false);
+					setReturnValue(null);
 					return;
 				}
 
@@ -582,13 +601,14 @@ public class LoadUnitService {
 				// coboare
 				new TransportOrderRepository(session)
 						.insert(new TransportOrder(carton.getLocation(), gate, TransportOrderStatus.ACTIVE, carton));
-				setReturnValue(true);
+				setReturnValue(Constants.CARTON_LINE_BY_OUT.getOrDefault(carton.getLocation().getName(),
+						Constants.GATE_LINE_START));
 			}
 		}.run();
 
 		// run() a facut deja commit, deci TO-ul exista cand cartonul ajunge la GP1
-		if (onConveyor) {
-			sendCartonToGateLine(barcode);
+		if (cartonLine != null) {
+			sendCartonToGateLine(barcode, cartonLine);
 		}
 	}
 
