@@ -197,6 +197,10 @@ public class InitialDataCreator implements CommandLineRunner {
 				createTransitLocationIfMissing(session, name, null);
 			}
 		}
+
+		for (String out : Constants.OUT_POINTS) {
+			createTransitLocationIfMissing(session, out, null);
+		}
 	}
 
 	private Area getOrCreateArea(Session session, String name) {
