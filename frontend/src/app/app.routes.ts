@@ -24,6 +24,7 @@ import { SimManagement } from './simulator/sim-management/sim-management';
 import { SimPicking } from './simulator/sim-picking/sim-picking';
 import { SimVisualization } from './simulator/sim-visualization/sim-visualization';
 import { SimTesting } from './simulator/sim-testing/sim-testing';
+import { QualityCheck } from './quality-check/quality-check';
 
 export const routes: Routes = [
     { path: 'login', component: Login, title: 'Login', canActivate: [loginGuard] },
@@ -51,6 +52,7 @@ export const routes: Routes = [
 			{ path: 'picking/orders', component: RetrievalOrders },
             { path: 'inventory', component: InventoryApp, title: 'Inventory' },
             { path: 'toteTransport', component: ToteTransport, title: 'Tote Transport' },
+            { path: 'qualityCheck', component: QualityCheck, title: 'Quality Check' },
             { path: 'sim/management', component: SimManagement, title: 'SIM-Management'},
             { path: 'sim/picking', component: SimPicking, title: 'Automatic Picking'},
             { path: 'sim/visualization', component: SimVisualization, title: 'SIM-Visualization'},

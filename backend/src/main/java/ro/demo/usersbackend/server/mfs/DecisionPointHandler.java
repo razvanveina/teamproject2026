@@ -180,9 +180,7 @@ public abstract class DecisionPointHandler extends PointHandler {
 		String ownStation = PickingConfig.getBySourceLocation(point).getPickingTargetLocation();
 		String ownTarget = Constants.PTTT_POINTS.get(Constants.PTTS_POINTS.indexOf(ownStation));
 
-		// tote-ul are deja TO spre statia asta (n-a intrat la tura trecuta): intra
-		// acum, fara TO nou,
-		// doar daca tote-ul tinta nu lucreaza la alt order
+		// tote-ul are deja TO spre statia asta nu se mai face TO nou
 		if (ownStation.equals(target)) {
 			return new WithSessionAndTransaction<Integer>() {
 				@Override
@@ -230,14 +228,11 @@ public abstract class DecisionPointHandler extends PointHandler {
 					}
 				}
 
-				// tote-ul tinta din PTTT lucreaza la alt order: nu intram degeaba, mergem la
-				// DP-ul urmator
 				if (isEnteringOwnStation && targetBusyWithOtherOrder(session, loadUnitBarcode, ownStation, ownTarget)) {
 					log.info("{}: {} works on another order, load unit {} goes on", point, ownTarget, loadUnitBarcode);
 					isEnteringOwnStation = false;
 				}
 
-				// banda statiei e plina: nu intram, mergem la DP-ul urmator si revenim prin bucla
 				if (isEnteringOwnStation && !hasRoom(session, ownStation, loadUnitBarcode)) {
 					log.info("{}: lane to {} is full, load unit {} goes on", point, ownStation, loadUnitBarcode);
 					isEnteringOwnStation = false;
@@ -261,7 +256,8 @@ public abstract class DecisionPointHandler extends PointHandler {
 		}.run();
 	}
 
-	// e loc pe banda statiei: tote-ul din statie + cele deja intrate pe banda spre ea
+	// e loc pe banda statiei: tote-ul din statie + cele deja intrate pe banda spre
+	// ea
 	private boolean hasRoom(Session session, String ptts, String barcode) {
 		long inStation = session.createNamedQuery(LoadUnit.COUNT_BY_LOCATION_NAME, Long.class)
 				.setParameter("name", ptts).getSingleResult();

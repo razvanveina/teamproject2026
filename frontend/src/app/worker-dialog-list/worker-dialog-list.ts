@@ -23,6 +23,7 @@ export class WorkerDialogList {
     {id: 6, routerLink:"/inventory", title:"Inventory"},
     {id: 7, routerLink:"/picking", title:"Manual Picking"},
     {id: 8, routerLink:"/sim/picking", title:"Automatic Picking"},
+    {id: 9, routerLink:"/qualityCheck", title:"Quality Check"},
   ]);
   open = signal(false);
 
