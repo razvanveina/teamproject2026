@@ -488,7 +488,7 @@ public class Sim {
 		DecisionPoint dp12 = add(new DecisionPoint(Constants.DP12, 1520, 560));
 		DecisionPoint dp13 = add(new DecisionPoint(Constants.DP13, 1520, 900, true));
 		DecisionPoint dp20 = add(new DecisionPoint("change", 1900, 900, true));
-		DecisionPoint dp21 = add(new DecisionPoint("change", 2100, 900));
+		DecisionPoint dp21 = add(new DecisionPoint("change2", 2100, 900));
 
 		DecisionPoint gp1 = add(new DecisionPoint(Constants.GP1, 2000, 1120));
 		DecisionPoint gp2 = add(new DecisionPoint(Constants.GP2, 1830, 1120));
