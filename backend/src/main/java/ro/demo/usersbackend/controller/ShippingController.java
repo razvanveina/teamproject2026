@@ -52,8 +52,8 @@ public class ShippingController {
 	}
 
 	@PutMapping("/{barcode}/finish")
-	public void confirmLoadUnit(@PathVariable String barcode, @RequestParam(required = false) String carton,
-			Authentication authentication) {
+	public Map<String, String> confirmLoadUnit(@PathVariable String barcode,
+			@RequestParam(required = false) String carton, Authentication authentication) {
 		log.info("Shipping: {} confirmed load unit {}", authentication.getName(), barcode);
 		boolean releaseOut = false;
 		try {
@@ -78,6 +78,15 @@ public class ShippingController {
 						+ " could not be released from " + Constants.OUT + ": " + e.getMessage());
 			}
 		}
+
+		// cutia unui order cu mai multe cutii nu are inca eticheta: asteapta la OUT pana e gata ultima
+		String labelCarton = carton == null || carton.isBlank() ? barcode : carton;
+		Map<String, String> label = loadUnitService.getLabelStatus(labelCarton, authentication.getName());
+		if (Constants.STATUS_MISSING.equals(label.get("status"))) {
+			return Map.of("labelLater", "true", "message", "Carton " + labelCarton + " is packed, but order "
+					+ label.get("label") + " has more boxes. Put it aside, its label prints when the last box is packed");
+		}
+		return Map.of("labelLater", "false", "message", "");
 	}
 
 	@GetMapping("/{barcode}/label")

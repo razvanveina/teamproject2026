@@ -7,6 +7,8 @@ import java.util.Map;
 import java.util.Optional;
 
 import org.apache.activemq.ActiveMQConnectionFactory;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import org.hibernate.Session;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -46,6 +48,8 @@ import ro.demo.usersbackend.repository.TransportOrderRepository;
 
 @Service
 public class LoadUnitService {
+	private static final Logger log = LogManager.getLogger(LoadUnitService.class);
+
 	private final PrintJobService printJobService;
 	private final TransportOrderService transportOrderService;
 
@@ -95,6 +99,61 @@ public class LoadUnitService {
 					order.getShippingUser() == null ? "Scan the load unit " + barcode + " first"
 							: "Load unit " + barcode + " is being shipped by " + order.getShippingUser());
 		}
+	}
+
+	// la OUT se impacheteaza orderele PICKED; un tote dintr-un order impartit cu Tote Full se poate
+	// impacheta si cand orderul e inca STARTED (restul e inca in picking)
+	private boolean canShip(RetrievalOrder order, LoadUnit loadUnit) {
+		return order.getStatus() == RetrievalOrderStatus.PICKED
+				|| (order.getStatus() == RetrievalOrderStatus.STARTED && order.equals(loadUnit.getShippingOrder()));
+	}
+
+	// cutiile orderului, in ordinea in care au fost facute
+	private List<LoadUnit> cartonsOfOrder(Session session, RetrievalOrder order) {
+		List<LoadUnit> cartons = new ArrayList<>();
+		for (LoadUnit loadUnit : session.createNamedQuery(LoadUnit.BY_SHIPPING_ORDER, LoadUnit.class)
+				.setParameter("order", order).getResultList()) {
+			if (loadUnit.getType() == LoadUnitType.CARTON) {
+				cartons.add(loadUnit);
+			}
+		}
+		return cartons;
+	}
+
+	// mai e un tote al orderului de impachetat (la OUT sau pe drum)
+	private boolean hasToteLeft(Session session, RetrievalOrder order) {
+		for (LoadUnit loadUnit : session.createNamedQuery(LoadUnit.BY_SHIPPING_ORDER, LoadUnit.class)
+				.setParameter("order", order).getResultList()) {
+			if (loadUnit.getType() == LoadUnitType.TOTE) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	// eticheta cutiei, cu a cata cutie a orderului e: 1 of 2, 2 of 2
+	private void createLabel(Session session, RetrievalOrder order, String cartonBarcode) {
+		List<LoadUnit> cartons = cartonsOfOrder(session, order);
+		int box = 1;
+		for (int i = 0; i < cartons.size(); i++) {
+			if (cartons.get(i).getBarcode().equals(cartonBarcode)) {
+				box = i + 1;
+			}
+		}
+		printJobService.createShippingLabel(order, cartonBarcode, box, Math.max(cartons.size(), 1));
+	}
+
+	// alta cutie a orderului care sta inca la OUT (nu a plecat spre gate)
+	private boolean otherCartonWaiting(Session session, RetrievalOrder order, LoadUnit carton) {
+		for (LoadUnit other : cartonsOfOrder(session, order)) {
+			if (!other.getBarcode().equals(carton.getBarcode()) && Constants.OUT.equals(other.getLocation().getName())
+					&& session.createNamedQuery(TransportOrder.FIND_ACTIVE_BY_LOAD_UNIT, TransportOrder.class)
+							.setParameter("loadUnit", other).setParameter("status", TransportOrderStatus.ACTIVE)
+							.getResultList().isEmpty()) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	private boolean areAllOrderLinesFinished(RetrievalOrder order) {
@@ -283,7 +342,7 @@ public class LoadUnitService {
 				RetrievalOrder order = findOrderOfLoadUnit(carton);
 				checkShippedByUser(order, user, barcode);
 
-				PrintJob latestPrintJob = printJobService.findLatestPrintJobForOrder(order.getOrderId());
+				PrintJob latestPrintJob = printJobService.findLatestPrintJobForCarton(barcode);
 				String status = latestPrintJob == null ? Constants.STATUS_MISSING
 						: latestPrintJob.getStatus().toString();
 				setReturnValue(Map.of("status", status, "label", order.getOrderId()));
@@ -297,7 +356,7 @@ public class LoadUnitService {
 			protected void executeBusinessLogic(Session session) {
 				LoadUnit loadUnit = findLoadUnitByBarcode(session, barcode);
 				RetrievalOrder order = findOrderOfLoadUnit(loadUnit);
-				if (user.equals(order.getShippingUser()) && order.getStatus() == RetrievalOrderStatus.PICKED) {
+				if (user.equals(order.getShippingUser()) && canShip(order, loadUnit)) {
 					order.setShippingUser(null);
 				}
 			}
@@ -328,7 +387,7 @@ public class LoadUnitService {
 					throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
 							"The order for this load unit is already finished");
 				}
-				if (order.getStatus() != RetrievalOrderStatus.PICKED) {
+				if (!canShip(order, loadUnit)) {
 					throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Order status must be PICKED");
 				}
 				if (order.getShippingUser() != null && !order.getShippingUser().equals(user)) {
@@ -366,7 +425,7 @@ public class LoadUnitService {
 					}
 					loadUnit.getStockItems().stream().filter(item -> item.getReservation() != null).findFirst()
 							.map(item -> item.getReservation().getRetrievalOrderLine().getOrder())
-							.filter(order -> order.getStatus() == RetrievalOrderStatus.PICKED)
+							.filter(order -> canShip(order, loadUnit))
 							.ifPresent(order -> loadUnits.add(Map.of("barcode", loadUnit.getBarcode(), "type",
 									loadUnit.getType().name(), "order", order.getOrderId())));
 				}
@@ -408,17 +467,16 @@ public class LoadUnitService {
 
 				checkShippedByUser(order, user, barcode);
 
-				if (order.getStatus() != RetrievalOrderStatus.PICKED) {
+				if (!canShip(order, loadUnit)) {
 					throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Order status must be PICKED");
 				}
 
 				findGateForOrder(session, order);
 
 				if (areAllOrderLinesFinished(order)) {
-					PrintJob latestPrintJob = printJobService.findLatestPrintJobForOrder(order.getOrderId());
+					PrintJob latestPrintJob = printJobService.findLatestPrintJobForCarton(loadUnit.getBarcode());
 					if (latestPrintJob == null || latestPrintJob.getStatus() == PrintJobStatus.ERROR) {
-						printJobService.createShippingLabel(order,
-								loadUnit.getType() == LoadUnitType.CARTON ? loadUnit.getBarcode() : null);
+						createLabel(session, order, loadUnit.getBarcode());
 					}
 					setReturnValue(false);
 					return;
@@ -440,22 +498,40 @@ public class LoadUnitService {
 					labelCarton = carton.getBarcode();
 				}
 
-				int lineCount = 0;
-				for (RetrievalOrderLine line : order.getLines()) {
-					if (line.getStatus() == RetrievalOrderLineStatus.PICKED) {
-						line.setStatus(RetrievalOrderLineStatus.FINISHED);
-					} else {
-						lineCount++;
+				// liniile se inchid si etichetele se tiparesc doar la ultima cutie: orderul e PICKED si
+				// nu mai e niciun tote al lui de impachetat; atunci se stie cate cutii are (1 of 2, 2 of 2)
+				// pana atunci cutia asteapta la OUT, fara eticheta
+				if (order.getStatus() == RetrievalOrderStatus.PICKED && !hasToteLeft(session, order)) {
+					int lineCount = 0;
+					for (RetrievalOrderLine line : order.getLines()) {
+						if (line.getStatus() == RetrievalOrderLineStatus.PICKED) {
+							line.setStatus(RetrievalOrderLineStatus.FINISHED);
+						} else {
+							lineCount++;
+						}
 					}
+
+					if (lineCount != 0) {
+						throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+								"All lines status must be PICKED. There are " + lineCount
+										+ " lines with a different status");
+					}
+
+					// eticheta pentru fiecare cutie a orderului care nu are inca una (si cele de dinainte)
+					List<LoadUnit> cartons = cartonsOfOrder(session, order);
+					if (cartons.isEmpty()) {
+						createLabel(session, order, labelCarton); // carton scanat direct, fara legatura cu orderul
+					}
+					for (LoadUnit box : cartons) {
+						if (printJobService.findLatestPrintJobForCarton(box.getBarcode()) == null) {
+							createLabel(session, order, box.getBarcode());
+						}
+					}
+				} else {
+					log.info("Shipping: carton {} of order {} waits at {} for the other boxes", labelCarton,
+							order.getOrderId(), Constants.OUT);
 				}
 
-				if (lineCount != 0) {
-					throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-							"All lines status must be PICKED. There are " + lineCount
-									+ " lines with a different status");
-				}
-
-				printJobService.createShippingLabel(order, labelCarton);
 				if (loadUnit.getType() == LoadUnitType.TOTE) {
 					if (order.isAutomatic()) {
 						setReturnValue(true); // tote de pe banda, deci controllerul il elibereaza din OUT dupa commit
@@ -479,10 +555,10 @@ public class LoadUnitService {
 				LoadUnit carton = findLoadUnitByBarcode(session, barcode);
 				RetrievalOrder order = findOrderReadyForLabel(carton, barcode, user);
 
-				PrintJob latestPrintJob = printJobService.findLatestPrintJobForOrder(order.getOrderId());
+				PrintJob latestPrintJob = printJobService.findLatestPrintJobForCarton(barcode);
 				if (latestPrintJob == null || latestPrintJob.getStatus() != PrintJobStatus.PRINTED) {
 					throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-							"The label for order " + order.getOrderId() + " is not printed yet");
+							"The label for carton " + barcode + " is not printed yet");
 				}
 
 				if (scannedLabel == null || !scannedLabel.trim().equals(order.getOrderId())) {
@@ -490,7 +566,10 @@ public class LoadUnitService {
 							+ " does not belong to carton " + barcode + ". Scan the printed label");
 				}
 
-				order.setStatus(RetrievalOrderStatus.FINISHED);
+				// orderul e gata cand pleaca si ultima lui cutie de la OUT
+				if (!otherCartonWaiting(session, order, carton)) {
+					order.setStatus(RetrievalOrderStatus.FINISHED);
+				}
 				Location gate = findGateForOrder(session, order);
 
 				if (!Constants.CONVEYOR_GATES.contains(gate.getName())) {
@@ -520,14 +599,14 @@ public class LoadUnitService {
 				LoadUnit carton = findLoadUnitByBarcode(session, barcode);
 				RetrievalOrder order = findOrderReadyForLabel(carton, barcode, user);
 
-				PrintJob latestPrintJob = printJobService.findLatestPrintJobForOrder(order.getOrderId());
+				PrintJob latestPrintJob = printJobService.findLatestPrintJobForCarton(barcode);
 				if (latestPrintJob == null) {
 					throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-							"There is no label to reprint for order " + order.getOrderId());
+							"There is no label to reprint for carton " + barcode);
 				}
 				if (latestPrintJob.getStatus() == PrintJobStatus.NEW) {
 					throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-							"The label for order " + order.getOrderId() + " is still printing");
+							"The label for carton " + barcode + " is still printing");
 				}
 
 				printJobService.resetPrintJobForReprint(latestPrintJob);

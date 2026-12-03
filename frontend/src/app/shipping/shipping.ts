@@ -100,8 +100,14 @@ export class Shipping implements OnDestroy {
     const loadUnitBarcodeToFinish = this.labelCartonBarcode() || this.loadUnit().barcode
     const cartonBarcodeForTote = this.labelCartonBarcode() ? undefined : this.carton() || undefined
     this.shippingService.finishOrder(loadUnitBarcodeToFinish, cartonBarcodeForTote).subscribe({
-      next: () => {
+      next: (res: any) => {
         this.error.set(false)
+        // orderul are mai multe cutii: cutia asta asteapta deoparte, eticheta vine cu ultima cutie
+        if (res?.labelLater === 'true') {
+          this.resetToFirstScan()
+          this.instructions.set(res.message)
+          return
+        }
         if (!this.labelCartonBarcode()) {
           this.labelCartonBarcode.set(this.carton() || this.loadUnit().barcode)
         }

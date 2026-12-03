@@ -32,7 +32,8 @@ public class PrintJobService {
 	private static final Logger log = LogManager.getLogger(PrintJobService.class);
 	private final ObjectMapper jsonMapper = new ObjectMapper();
 
-	public void createShippingLabel(RetrievalOrder order, String cartonBarcode) {
+	// box / boxes: a cata cutie a orderului e si cate are in total (1 of 2, 2 of 2)
+	public void createShippingLabel(RetrievalOrder order, String cartonBarcode, int box, int boxes) {
 		new WithSessionAndTransaction<Void>() {
 			@Override
 			protected void executeBusinessLogic(Session session) {
@@ -57,6 +58,8 @@ public class PrintJobService {
 				labelData.put(Constants.ORDER_ID, order.getOrderId());
 				labelData.put(Constants.DESTINATION, order.getDestination().getName());
 				labelData.put(Constants.CARTON, cartonBarcode);
+				labelData.put(Constants.BOX, box);
+				labelData.put(Constants.BOXES, boxes);
 				labelData.put(Constants.LINES, labelLines);
 
 				try {
@@ -96,6 +99,15 @@ public class PrintJobService {
 			protected void executeBusinessLogic(Session session) {
 				PrintJobRepository printJobRepository = new PrintJobRepository(session);
 				setReturnValue(printJobRepository.findLatestByOrderId(orderId).orElse(null));
+			}
+		}.run();
+	}
+
+	public PrintJob findLatestPrintJobForCarton(String carton) {
+		return new WithSessionAndTransaction<PrintJob>() {
+			@Override
+			protected void executeBusinessLogic(Session session) {
+				setReturnValue(new PrintJobRepository(session).findLatestByCarton(carton).orElse(null));
 			}
 		}.run();
 	}
