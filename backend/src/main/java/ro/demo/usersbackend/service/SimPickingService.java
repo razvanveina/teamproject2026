@@ -120,7 +120,7 @@ public class SimPickingService {
 				String pttt = stationPoint(Constants.PTTT_POINTS, station);
 				LoadUnit source = findToteAt(session, sourceBarcode, ptts);
 				LoadUnit target = findToteAt(session, targetBarcode, pttt);
-				checkNotLeaving(session, source);
+				checkNotLeaving(session, source, ptts);
 
 				RetrievalOrder order = chooseOrder(source, target, ptts);
 				if (order == null) {
@@ -186,7 +186,7 @@ public class SimPickingService {
 				String pttt = stationPoint(Constants.PTTT_POINTS, station);
 				LoadUnit source = findToteAt(session, sourceBarcode, ptts);
 				LoadUnit target = findToteAt(session, targetBarcode, pttt);
-				checkNotLeaving(session, source);
+				checkNotLeaving(session, source, ptts);
 
 				RetrievalOrder order = chooseOrder(source, target, ptts);
 				if (order == null) {
@@ -277,12 +277,17 @@ public class SimPickingService {
 
 	// sursa a fost deja confirmata si pleaca (are TO activ), dar baza o vede pe PTTS pana ajunge la
 	// urmatorul punct; un release acum ar da drumul tote-ului urmator, neconfirmat
-	private void checkNotLeaving(Session session, LoadUnit source) {
-		if (!session.createNamedQuery(TransportOrder.FIND_ACTIVE_BY_LOAD_UNIT, TransportOrder.class)
+	// doar un TO care pleaca chiar din statia asta (facut la Confirm); un TO ramas activ spre alta statie
+	// (ex. dupa ce s-au schimbat zonele) nu inseamna ca tote-ul pleaca
+	private void checkNotLeaving(Session session, LoadUnit source, String ptts) {
+		for (TransportOrder order : session
+				.createNamedQuery(TransportOrder.FIND_ACTIVE_BY_LOAD_UNIT, TransportOrder.class)
 				.setParameter("loadUnit", source).setParameter("status", TransportOrderStatus.ACTIVE)
-				.getResultList().isEmpty()) {
-			throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-					"Tote " + source.getBarcode() + " is already leaving, wait for the next tote");
+				.getResultList()) {
+			if (ptts.equals(order.getSource().getName())) {
+				throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+						"Tote " + source.getBarcode() + " is already leaving, wait for the next tote");
+			}
 		}
 	}
 
