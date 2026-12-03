@@ -108,7 +108,7 @@ public class AutomaticRetrievalService extends AbstractProcess {
 				order.getLoadUnit().getBarcode(), order.getTarget().getName());
 	}
 
-	// to-urile NEW spre DP1: in tranzactie le trecem pe ACTIVE si pregatim
+	// to-urile NEW spre DP10: in tranzactie le trecem pe ACTIVE si pregatim
 	// GET-ul,
 	// dupa commit trimitem GET-ul (in afara tranzactiei)
 	private void sendRequests() {
@@ -117,7 +117,7 @@ public class AutomaticRetrievalService extends AbstractProcess {
 			protected void executeBusinessLogic(Session session) {
 				setReturnValue(session.createNamedQuery(TransportOrder.FIND_IDS_TO_SEND_TO_CONVEYOR, Long.class)
 						.setParameter("status", TransportOrderStatus.NEW)
-						.setParameterList("stations", List.of(Constants.DP1))
+						.setParameterList("stations", List.of(Constants.DP10))
 						.setParameter("decanting", Constants.DECANTING).setParameter("tote", LoadUnitType.TOTE)
 						.getResultList());
 			}
@@ -193,18 +193,18 @@ public class AutomaticRetrievalService extends AbstractProcess {
 		}.run();
 	}
 
-	// tote-ul pleaca din locatia de picking direct spre DP1
+	// tote-ul pleaca din locatia de picking direct spre DP10
 	private void createTransportOrder(Session session, LoadUnit loadUnit) {
-		Location dp1 = session.createNamedQuery(Location.BY_NAME, Location.class).setParameter("name", Constants.DP1)
+		Location dp10 = session.createNamedQuery(Location.BY_NAME, Location.class).setParameter("name", Constants.DP10)
 				.uniqueResultOptional().orElse(null);
-		if (dp1 == null) {
-			log.error("Automatic retrieval: location {} is missing", Constants.DP1);
+		if (dp10 == null) {
+			log.error("Automatic retrieval: location {} is missing", Constants.DP10);
 			return;
 		}
 
-		session.persist(new TransportOrder(loadUnit.getLocation(), dp1, TransportOrderStatus.NEW, loadUnit));
+		session.persist(new TransportOrder(loadUnit.getLocation(), dp10, TransportOrderStatus.NEW, loadUnit));
 		log.info("Automatic retrieval: load unit {} goes from {} to {}", loadUnit.getBarcode(),
-				loadUnit.getLocation().getName(), Constants.DP1);
+				loadUnit.getLocation().getName(), Constants.DP10);
 	}
 
 //	private Long automaticOrderId(LoadUnit tote) {

@@ -9,6 +9,6 @@ public class DP4Handler extends DecisionPointHandler {
 
 	@Override
 	protected int decide(String loadUnit, String target) {
-		return decideForZone(loadUnit, target, Constants.PTTT1);
+		return decideForZone(loadUnit, target, Constants.PTTT2);
 	}
 }

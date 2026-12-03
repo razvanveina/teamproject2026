@@ -43,7 +43,7 @@ public class DP2Handler extends DecisionPointHandler {
 
 				Location dp = locationRepository.findByName(Constants.DP2).get();
 				Location storage = locationRepository.findByName(Constants.TPT1).get();
-				Location nextPoint = locationRepository.findByName(Constants.DP1).get();
+				Location nextPoint = locationRepository.findByName(Constants.DP10).get();
 
 				if (loadUnit.getStockItems().isEmpty()) {
 					setReturnValue(1);

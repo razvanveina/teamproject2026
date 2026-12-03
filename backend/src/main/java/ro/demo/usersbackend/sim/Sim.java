@@ -499,14 +499,14 @@ public class Sim {
 
 		TargetTransportPoint tpt1 = add(new TargetTransportPoint(Constants.TPT1, 768, 130));
 
-		StationPoint ptts1 = add(new StationPoint(Constants.PTTS1, 664, 690));
-		StationPoint pttt1 = add(new StationPoint(Constants.PTTT1, 664, 770));
-		StationPoint ptts2 = add(new StationPoint(Constants.PTTS2, 984, 690));
-		StationPoint pttt2 = add(new StationPoint(Constants.PTTT2, 984, 770));
-		StationPoint ptts3 = add(new StationPoint(Constants.PTTS3, 1304, 690));
-		StationPoint pttt3 = add(new StationPoint(Constants.PTTT3, 1304, 770));
-		StationPoint ptts4 = add(new StationPoint(Constants.PTTS4, 344, 690));
-		StationPoint pttt4 = add(new StationPoint(Constants.PTTT4, 344, 770));
+		StationPoint ptts1 = add(new StationPoint(Constants.PTTS1, 344, 690));
+		StationPoint pttt1 = add(new StationPoint(Constants.PTTT1, 344, 770));
+		StationPoint ptts2 = add(new StationPoint(Constants.PTTS2, 664, 690));
+		StationPoint pttt2 = add(new StationPoint(Constants.PTTT2, 664, 770));
+		StationPoint ptts3 = add(new StationPoint(Constants.PTTS3, 984, 690));
+		StationPoint pttt3 = add(new StationPoint(Constants.PTTT3, 984, 770));
+		StationPoint ptts4 = add(new StationPoint(Constants.PTTS4, 1304, 690));
+		StationPoint pttt4 = add(new StationPoint(Constants.PTTT4, 1304, 770));
 		StationPoint ptts5 = add(new StationPoint(Constants.PTTS5, 1624, 690));
 		StationPoint pttt5 = add(new StationPoint(Constants.PTTT5, 1624, 770));
 		StationPoint out = add(new StationPoint(Constants.OUT, 2100, 900));
@@ -529,7 +529,7 @@ public class Sim {
 		dp3.getSource().add(c1);
 		c10.getSource().add(dp3);
 		dp10.getSource().add(c10);
-		zone(dp10, c56, ptts4, c57, c58, ip10);
+		zone(dp10, c56, ptts1, c57, c58, ip10);
 		c59.getSource().add(ip10);
 		dp1.getSource().add(c59);
 
@@ -537,15 +537,15 @@ public class Sim {
 		dp3.getTarget().add(c10);
 		dp3.getTarget().add(c11);
 
-		// DP1: 0 = C7 spre PTTS1 (default), 1 = C2 spre IP2 (bucla)
-		zone(dp1, c7, ptts1, c8, c2, ip2);
+		// DP1: 0 = C7 spre PTTS2 (default), 1 = C2 spre IP2 (bucla)
+		zone(dp1, c7, ptts2, c8, c2, ip2);
 
 		c19.getSource().add(ip2);
 		dp5.getSource().add(c19);
-		zone(dp5, c20, ptts2, c21, c22, ip5);
+		zone(dp5, c20, ptts3, c21, c22, ip5);
 		c23.getSource().add(ip5);
 		dp7.getSource().add(c23);
-		zone(dp7, c24, ptts3, c25, c26, ip7);
+		zone(dp7, c24, ptts4, c25, c26, ip7);
 		c64.getSource().add(ip7);
 		dp12.getSource().add(c64);
 		zone(dp12, c65, ptts5, c66, c67, ip12);
@@ -576,16 +576,16 @@ public class Sim {
 		c12.getSource().add(e);
 
 		dp11.getSource().add(c12);
-		zone(dp11, c60, pttt4, c61, c62, ip11);
+		zone(dp11, c60, pttt1, c61, c62, ip11);
 		c63.getSource().add(ip11);
 		dp4.getSource().add(c63);
-		zone(dp4, c16, pttt1, c17, c18, ip4);
+		zone(dp4, c16, pttt2, c17, c18, ip4);
 		c27.getSource().add(ip4);
 		dp6.getSource().add(c27);
-		zone(dp6, c28, pttt2, c29, c30, ip6);
+		zone(dp6, c28, pttt3, c29, c30, ip6);
 		c31.getSource().add(ip6);
 		dp8.getSource().add(c31);
-		zone(dp8, c32, pttt3, c33, c34, ip13);
+		zone(dp8, c32, pttt4, c33, c34, ip13);
 		c68.getSource().add(ip13);
 		dp13.getSource().add(c68);
 		zone(dp13, c69, pttt5, c70, c71, dp9);
