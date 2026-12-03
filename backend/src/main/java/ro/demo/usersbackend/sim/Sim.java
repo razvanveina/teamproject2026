@@ -692,9 +692,9 @@ public class Sim {
 		if (args.length > 0) {
 			if ("--new".equals(args[0])) {
 				try {
-					Files.delete(SNAPSHOT);
+					Files.deleteIfExists(SNAPSHOT);
 				} catch (IOException e1) {
-					e1.printStackTrace();
+					log.error("snapshot not deleted {}", e1.toString());
 				}
 			} else if ("--skipsave".equals(args[0])) {
 				skipSave = true;
