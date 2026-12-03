@@ -25,9 +25,9 @@ export class Login {
       next: res => {
         const route = res.workplace ? WORKPLACE_ROUTES[res.workplace] : undefined;
         if (route) {
-          this.router.navigate([route.path], { queryParams: route.queryParams });
+          this.router.navigate([route.path], { queryParams: route.queryParams, replaceUrl: true });
         } else {
-          this.router.navigate(['/home']);
+          this.router.navigate(['/home'], { replaceUrl: true });
         }
       },
       error: () => this.error.set('Login failed. Check your credentials.')

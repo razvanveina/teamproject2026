@@ -6,6 +6,7 @@ import { Login } from './login/login';
 import { Accounts } from './accounts/accounts';
 import { AccountForm } from './account-form/account-form';
 import { authGuard } from './guards/auth-guard';
+import { loginGuard, workplaceGuard } from './guards/workplace-guard';
 import { DialogPage } from './dialog-page/dialog-page';
 import { ReceivingApp } from './receiving-app/receiving-app';
 import { ReceivingOrders } from './receiving-orders/receiving-orders';
@@ -25,10 +26,11 @@ import { SimVisualization } from './simulator/sim-visualization/sim-visualizatio
 import { SimTesting } from './simulator/sim-testing/sim-testing';
 
 export const routes: Routes = [
-    { path: 'login', component: Login, title: 'Login' },
+    { path: 'login', component: Login, title: 'Login', canActivate: [loginGuard] },
     {
         path: '',
         canActivate: [authGuard],
+        canActivateChild: [workplaceGuard],
         children: [
             { path: 'home', component: Home, title: 'Home' },
             { path: 'users', component: UserTable, title: 'Users' },

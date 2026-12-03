@@ -44,10 +44,11 @@ public class AuthService {
 		if (account == null) {
 			throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "invalid credentials");
 		}
+		String workplace = workplaceService.findNameFor(remoteAddress);
 		return new AuthResponse(
-				jwtService.createToken(account.getUsername(), remoteAddress, hostOf(remoteAddress)),
+				jwtService.createToken(account.getUsername(), remoteAddress, hostOf(remoteAddress), workplace),
 				account.getUsername(),
-				workplaceService.findNameFor(remoteAddress));
+				workplace);
 	}
 
 	private String hostOf(String remoteAddress) {

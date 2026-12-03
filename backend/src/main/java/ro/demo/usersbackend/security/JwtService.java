@@ -19,12 +19,15 @@ public class JwtService {
 		this.encoder = encoder;
 	}
 
-	public String createToken(String username, String ip, String host) {
+	public String createToken(String username, String ip, String host, String workplace) {
 		Instant now = Instant.now();
 		JwtClaimsSet.Builder builder = JwtClaimsSet.builder().subject(username).issuedAt(now)
 				.expiresAt(now.plus(8, ChronoUnit.HOURS)).claim("ip", ip);
 		if (host != null) {
 			builder.claim("host", host);
+		}
+		if (workplace != null) {
+			builder.claim("workplace", workplace);
 		}
 		JwtClaimsSet claims = builder.build();
 		return encoder.encode(JwtEncoderParameters.from(JwsHeader.with(MacAlgorithm.HS256).build(), claims))

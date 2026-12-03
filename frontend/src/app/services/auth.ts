@@ -3,6 +3,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { tap } from 'rxjs';
 import { SERVER_URL } from '../api.config';
+import { WORKPLACE_ROUTES, WorkplaceRoute } from '../workplaces';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -29,6 +30,11 @@ export class AuthService {
   readonly host = computed(() => {
     const token = this.tokenSignal();
     return token ? (this.readPayload(token).host ?? '') : '';
+  });
+  readonly workplace = computed<WorkplaceRoute | null>(() => {
+    const token = this.tokenSignal();
+    const key = token ? this.readPayload(token).workplace : null;
+    return key ? WORKPLACE_ROUTES[key] ?? null : null;
   });
   readonly expired = signal(false);
 

@@ -1,5 +1,10 @@
 @if (auth.isLoggedIn()) {
 <nav class="main-menu">
+  @if (auth.workplace(); as workplace) {
+  <a [routerLink]="workplace.path" [queryParams]="workplace.queryParams" routerLinkActive="active">
+    {{ workplace.title }}
+  </a>
+  } @else {
   <a routerLink="/home" routerLinkActive="active" (click)="onNav('HOME')">
     Home
   </a>
@@ -17,6 +22,7 @@
   <a routerLink="/stock" routerLinkActive="active">
     Stock
   </a>
+  }
 
   <span class="menu-spacer"></span>
 
