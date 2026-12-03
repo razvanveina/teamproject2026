@@ -92,7 +92,16 @@ public class PrintingService extends AbstractProcess {
 		JsonNode labelData = jsonMapper.readTree(printJob.getData());
 		String orderId = labelData.get(Constants.ORDER_ID).asText();
 
-		Path pdfFile = Path.of(Constants.PDF_OUTPUT_FOLDER, Constants.PREFIX + orderId + Constants.PDF_EXTENSION);
+		// a cata cutie a orderului e (1 of 2, 2 of 2); etichetele vechi nu au campurile astea
+		int box = labelData.path(Constants.BOX).asInt(1);
+		int boxes = labelData.path(Constants.BOXES).asInt(1);
+
+		// cu mai multe cutii, fiecare eticheta are fisierul ei, altfel s-ar suprascrie
+		String fileName = Constants.PREFIX + orderId;
+		if (boxes > 1) {
+			fileName = fileName + String.format(Constants.BOX_FILE_SUFFIX, box);
+		}
+		Path pdfFile = Path.of(Constants.PDF_OUTPUT_FOLDER, fileName + Constants.PDF_EXTENSION);
 		Files.createDirectories(pdfFile.getParent());
 
 		try (OutputStream pdfOutputStream = Files.newOutputStream(pdfFile)) {
@@ -107,6 +116,8 @@ public class PrintingService extends AbstractProcess {
 			if (carton != null && !carton.isNull()) {
 				document.add(new Paragraph(Constants.CARTON_TITLE + carton.asText()));
 			}
+			document.add(new Paragraph(String.format(Constants.BOX_TITLE, box, boxes),
+					new Font(Font.HELVETICA, 16, Font.BOLD)));
 
 			PdfPTable articleTable = new PdfPTable(2);
 			articleTable.setSpacingBefore(10);

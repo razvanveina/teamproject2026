@@ -192,6 +192,8 @@ public final class Constants {
 	public static final String CARTON_TITLE = "Carton: ";
 	public static final String BOX = "box"; // a cata cutie a orderului e (din datele etichetei)
 	public static final String BOXES = "boxes"; // cate cutii are orderul
+	public static final String BOX_TITLE = "Box %d of %d";
+	public static final String BOX_FILE_SUFFIX = "_box%d"; // Shipping_Document_T0011_box2.pdf
 
 	public static final int TEST_INVENTORY_LINES = 3; // cate locatii are o comanda de inventar de test
 	public static final String INVENTORY_ORDER_CODE = "IO-%04d";
