@@ -5,30 +5,30 @@ import org.hibernate.Session;
 import ro.demo.usersbackend.common.Constants;
 import ro.demo.usersbackend.core.persistence.WithSessionAndTransaction;
 import ro.demo.usersbackend.entity.LoadUnit;
-import ro.demo.usersbackend.entity.RetrievalOrder;
 import ro.demo.usersbackend.repository.LoadUnitRepository;
 
 public class DP16Handler extends DecisionPointHandler {
+	// QC oprit pentru teste: DP16 trimite totul spre shipping; true cand QC e gata
+	public static final boolean QC_ENABLED = false;
+
 	public DP16Handler() {
 		super(Constants.DP16);
 	}
 
-	// 1 = sus spre QC, 0 = dreapta spre gate-uri (DP15)
+	// 0 = C72 sus spre QC, 1 = C75 dreapta spre shipping (ordinea din Sim)
 	@Override
 	protected int decide(String loadUnitBarcode, String target) {
+		if (!QC_ENABLED) {
+			return 1; // QC oprit: nu se verifica nimic, tot ce vine merge la shipping
+		}
 		return new WithSessionAndTransaction<Integer>() {
 			@Override
 			protected void executeBusinessLogic(Session session) {
-				LoadUnit loadUnit = new LoadUnitRepository(session).findByBarcode(loadUnitBarcode).get();
-
-				RetrievalOrder order = loadUnit.getStockItems().get(0).getReservation().getRetrievalOrderLine()
-						.getOrder();
-
-				if (order.isQc()) {
-					setReturnValue(1);
-				} else {
-					setReturnValue(0);
-				}
+				LoadUnit loadUnit = new LoadUnitRepository(session).findByBarcode(loadUnitBarcode).orElse(null);
+				boolean qc = loadUnit != null
+						&& loadUnit.getStockItems().stream().filter(item -> item.getReservation() != null)
+								.anyMatch(item -> item.getReservation().getRetrievalOrderLine().getOrder().isQc());
+				setReturnValue(qc ? 0 : 1);
 			}
 		}.run();
 	}
