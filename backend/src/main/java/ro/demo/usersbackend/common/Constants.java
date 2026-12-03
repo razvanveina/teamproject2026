@@ -30,10 +30,12 @@ public final class Constants {
 	public static final String IP6 = "IP6";
 	public static final String IP7 = "IP7";
 	public static final String IP8 = "IP8";
+	public static final String IP9 = "IP9";
 	public static final String IP10 = "IP10";
 	public static final String IP11 = "IP11";
 	public static final String IP12 = "IP12";
 	public static final String IP13 = "IP13";
+	public static final String IP14 = "IP14";
 
 	public static final String DP1 = "DP1";
 	public static final String DP2 = "DP2";
@@ -48,6 +50,14 @@ public final class Constants {
 	public static final String DP11 = "DP11";
 	public static final String DP12 = "DP12";
 	public static final String DP13 = "DP13";
+	public static final String DP14 = "DP14";
+	public static final String DP15 = "DP15";
+	public static final String DP16 = "DP16";
+	public static final String DP17 = "DP17";
+	public static final String DP18 = "DP18";
+	public static final String DP19 = "DP19";
+	public static final String DP20 = "DP20";
+	public static final String DP21 = "DP21";
 
 	public static final String TPS1 = "TPS1";
 	public static final String TPS2 = "TPS2"; // intrarea pe banda de la decanting
@@ -64,6 +74,8 @@ public final class Constants {
 	public static final String PTTT4 = "PTTT4";
 	public static final String PTTS5 = "PTTS5";
 	public static final String PTTT5 = "PTTT5";
+
+	public static final String QC = "QC";
 
 	public static final String GP1 = "GP1";
 	public static final String GP2 = "GP2";
