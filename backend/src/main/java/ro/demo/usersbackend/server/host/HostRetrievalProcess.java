@@ -104,6 +104,7 @@ public class HostRetrievalProcess extends AbstractProcess {
 					order.setStatus(RetrievalOrderStatus.NEW);
 					order.setDestination(destination);
 					order.setAutomatic(isAutomatic(xml.getDocumentElement()));
+					order.setQc(isQc(xml.getDocumentElement()));
 
 					session.persist(order);
 
@@ -170,4 +171,9 @@ public class HostRetrievalProcess extends AbstractProcess {
 		return nodes.getLength() > 0 && Boolean.parseBoolean(nodes.item(0).getTextContent().trim());
 	}
 
+	// <automatic>true</automatic> din xml daca lipseste, orderul e manual
+	private boolean isQc(Element parent) {
+		NodeList nodes = parent.getElementsByTagName("qc");
+		return nodes.getLength() > 0 && Boolean.parseBoolean(nodes.item(0).getTextContent().trim());
+	}
 }
