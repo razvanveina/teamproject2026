@@ -378,7 +378,7 @@ public class Sim {
 	public void run(String[] args) {
 		Conveyor c1 = add(new Conveyor("C01", new Point(58, 440), 560, 300, 120, 300, 120, 560));
 		Conveyor c2 = add(new Conveyor("C02", new Point(654, 524), 560, 560, 768, 560));
-		Conveyor c3 = add(new Conveyor("C03", new Point(1764, 520), 1728, 560, 1728, 480, 1500, 480, 1500, 380));
+		Conveyor c3 = add(new Conveyor("C03", new Point(1764, 430), 1728, 560, 1728, 300));
 		Conveyor c4 = add(new Conveyor("C04", new Point(654, 345), 768, 300, 560, 300));
 		Conveyor c5 = add(new Conveyor("C05", new Point(804, 220), 768, 300, 768, 130));
 		Conveyor c6 = add(new Conveyor("C06", new Point(498, 220), 560, 130, 560, 300));
@@ -388,8 +388,8 @@ public class Sim {
 		Conveyor c10 = add(new Conveyor("C10", new Point(172, 524), 120, 560, 240, 560));
 		Conveyor c11 = add(new Conveyor("C11", new Point(58, 730), 120, 560, 120, 900));
 		Conveyor c12 = add(new Conveyor("C12", new Point(172, 945), 120, 900, 240, 900));
-		Conveyor c14 = add(new Conveyor("C14", new Point(1580, 342), 1660, 380, 1500, 380));
-		Conveyor c15 = add(new Conveyor("C15", new Point(1130, 345), 1500, 380, 1500, 300, 768, 300));
+		Conveyor c14 = add(new Conveyor("C14", new Point(1800, 262), 1900, 300, 1728, 300));
+		Conveyor c15 = add(new Conveyor("C15", new Point(1250, 345), 1728, 300, 768, 300));
 
 		Conveyor c16 = add(new Conveyor("C16", new Point(498, 840), 560, 900, 560, 770, 664, 770));
 		Conveyor c17 = add(new Conveyor("C17", new Point(804, 805), 664, 770, 768, 770, 768, 900));
@@ -478,11 +478,11 @@ public class Sim {
 		Conveyor c72 = add(new Conveyor("C72", new Point(1840, 805), 1900, 900, 1900, 700));
 		Conveyor c73 = add(new Conveyor("C73", new Point(2035, 755), 1900, 700, 2100, 700, 2100, 900));
 		Conveyor c74 = add(new Conveyor("C74", new Point(1840, 640), 1900, 700, 1900, 560));
-		Conveyor c90 = add(new Conveyor("C90", new Point(1802, 610), 1900, 560, 768, 560));
+		Conveyor c85 = add(new Conveyor("C85", new Point(1802, 610), 1900, 560, 1728, 560));
 
 		InfoPoint ip1 = add(new InfoPoint(Constants.IP1, 560, 300, true));
 		InfoPoint ip2 = add(new InfoPoint(Constants.IP2, 768, 560));
-		InfoPoint ip3 = add(new InfoPoint(Constants.IP3, 1500, 380));
+		InfoPoint ip3 = add(new InfoPoint(Constants.IP3, 1728, 300));
 		InfoPoint ip4 = add(new InfoPoint(Constants.IP4, 768, 900, true));
 		InfoPoint ip5 = add(new InfoPoint(Constants.IP5, 1088, 560));
 		InfoPoint ip6 = add(new InfoPoint(Constants.IP6, 1088, 900, true));
@@ -528,7 +528,7 @@ public class Sim {
 
 		SourceTransportPoint tps1 = add(new SourceTransportPoint(Constants.TPS1, MfsMessages.REQUEST_QUEUE, 560, 130));
 		SourceTransportPoint tps2 = add(
-				new SourceTransportPoint(Constants.TPS2, MfsMessages.DECANTING_REQUEST_QUEUE, 1660, 380));
+				new SourceTransportPoint(Constants.TPS2, MfsMessages.DECANTING_REQUEST_QUEUE, 1900, 300));
 
 		TargetTransportPoint tpt1 = add(new TargetTransportPoint(Constants.TPT1, 768, 130));
 
@@ -645,10 +645,10 @@ public class Sim {
 		c74.getSource().add(qc);
 		c74.getTarget().add(ip9);
 		ip9.getSource().add(c74);
-		ip9.getTarget().add(c90);
-		c90.getSource().add(ip9);
-		c90.getTarget().add(ip12);
-		ip12.getSource().add(c90);
+		ip9.getTarget().add(c85);
+		c85.getSource().add(ip9);
+		c85.getTarget().add(ip12);
+		ip12.getSource().add(c85);
 
 		// linia de gate-uri: C35 -> GP1 -> C36 -> GP2 -> ... -> GP10
 		// gp1.getSource().add(c35);
