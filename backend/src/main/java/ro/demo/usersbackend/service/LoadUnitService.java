@@ -434,6 +434,9 @@ public class LoadUnitService {
 					for (StockItem item : new ArrayList<>(loadUnit.getStockItems())) {
 						item.setLoadUnit(carton);
 					}
+					// marfa orderului e acum in cutie; tote-ul gol nu mai e al orderului
+					carton.setShippingOrder(order);
+					loadUnit.setShippingOrder(null);
 					labelCarton = carton.getBarcode();
 				}
 

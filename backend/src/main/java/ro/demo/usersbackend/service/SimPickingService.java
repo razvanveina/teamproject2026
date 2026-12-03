@@ -160,7 +160,8 @@ public class SimPickingService {
 				if (order.getPickedBy() == null) {
 					order.setPickedBy(user);
 				}
-				updateStatus(order, target);
+				target.setShippingOrder(order);
+				updateStatus(order);
 				routeSource(session, source, ptts);
 				release(ptts);
 				if (order.getStatus() == RetrievalOrderStatus.PICKED) {
@@ -299,13 +300,13 @@ public class SimPickingService {
 		return null;
 	}
 
-	// linia e PICKED cand are toata cantitatea in tote-ul tinta, STARTED cand are
+	// linia e PICKED cand are toata cantitatea in tote-urile tinta ale orderului, STARTED cand are
 	// doar o parte
 	// orderul e PICKED cand toate liniile sunt PICKED, altfel STARTED
-	private void updateStatus(RetrievalOrder order, LoadUnit target) {
+	private void updateStatus(RetrievalOrder order) {
 		boolean complete = true;
 		for (RetrievalOrderLine line : order.getLines()) {
-			int pieces = piecesIn(line, target);
+			int pieces = piecesPicked(line, order);
 			if (pieces >= line.getQuantity()) {
 				line.setStatus(RetrievalOrderLineStatus.PICKED);
 			} else {
@@ -322,14 +323,15 @@ public class SimPickingService {
 		}
 	}
 
-	// cate bucati rezervate pentru linie sunt deja in tote-ul tinta
+	// cate bucati rezervate pentru linie sunt deja in tote-urile tinta ale orderului (shippingOrder),
+	// adica si in cele trimise deja la OUT
 	// mergem prin rezervari si nu prin target.getStockItems(), pentru ca lista aia
 	// nu vede mutarile facute acum
-	private int piecesIn(RetrievalOrderLine line, LoadUnit target) {
+	private int piecesPicked(RetrievalOrderLine line, RetrievalOrder order) {
 		int pieces = 0;
 		for (Reservation reservation : line.getReservations()) {
 			StockItem item = reservation.getStockItem();
-			if (item.getLoadUnit().getBarcode().equals(target.getBarcode())) {
+			if (order.equals(item.getLoadUnit().getShippingOrder())) {
 				pieces = pieces + item.getTotalQuantity();
 			}
 		}

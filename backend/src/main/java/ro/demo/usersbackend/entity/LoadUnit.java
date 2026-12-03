@@ -5,6 +5,7 @@ import java.util.List;
 import org.hibernate.annotations.NamedQueries;
 import org.hibernate.annotations.NamedQuery;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonManagedReference;
 
 import jakarta.persistence.Column;
@@ -58,6 +59,12 @@ public class LoadUnit {
 	@OneToMany(mappedBy = "loadUnit")
 	private List<StockItem> stockItems;
 
+	// orderul pentru care tote-ul tinta / cutia duce marfa la shipping; un order poate avea mai multe
+	@JsonIgnore
+	@ManyToOne
+	@JoinColumn(name = "shipping_order_id")
+	private RetrievalOrder shippingOrder;
+
 	public LoadUnit() {
 		super();
 	}
@@ -96,5 +103,13 @@ public class LoadUnit {
 
 	public void setStockItems(List<StockItem> stockItems) {
 		this.stockItems = stockItems;
+	}
+
+	public RetrievalOrder getShippingOrder() {
+		return shippingOrder;
+	}
+
+	public void setShippingOrder(RetrievalOrder shippingOrder) {
+		this.shippingOrder = shippingOrder;
 	}
 }
