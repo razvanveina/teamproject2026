@@ -48,7 +48,8 @@ export class QualityCheck implements OnInit, OnDestroy {
   }
 
   onQcPassed(): void {
-    this.log.action('QC PASSED');
+    this.log.action('QC PASSED ' + this.tote()?.barcode);
+    this.api.confirm().subscribe();
   }
 
   onMissingItems(): void {
@@ -80,22 +81,24 @@ export class QualityCheck implements OnInit, OnDestroy {
   }
 
   reportMissingItems(): void {
-    const missingQuantityByArticle = this.buildMissingQuantityByArticle();
-    this.log.action('MISSING ITEMS: ' + JSON.stringify(missingQuantityByArticle));
+    const quantityDifferenceByStockItemId = this.buildQuantityDifferenceByStockItemId();
+    this.log.action('MISSING ITEMS ' + this.tote()?.barcode + ': ' + JSON.stringify(quantityDifferenceByStockItemId));
+    this.api.reportMissingItems(quantityDifferenceByStockItemId).subscribe();
     this.closeMissingItems();
   }
 
   private isValidMissingItem(missingItem: MissingItem): boolean {
     const quantity = Number(missingItem.quantity);
-    return missingItem.item.trim() !== '' && missingItem.quantity !== '' && Number.isInteger(quantity) && quantity > 0;
+    const isStockItemInTote = this.tote()?.stockItems.some(stockItem => String(stockItem.stockItemId) === missingItem.item.trim()) ?? false;
+    return isStockItemInTote && missingItem.quantity !== '' && Number.isInteger(quantity) && quantity > 0;
   }
 
-  private buildMissingQuantityByArticle(): Record<string, number> {
-    const missingQuantityByArticle: Record<string, number> = {};
+  private buildQuantityDifferenceByStockItemId(): Record<number, number> {
+    const quantityDifferenceByStockItemId: Record<number, number> = {};
     for (const missingItem of this.missingItems()) {
-      const article = missingItem.item.trim();
-      missingQuantityByArticle[article] = (missingQuantityByArticle[article] ?? 0) + Number(missingItem.quantity);
+      const stockItemId = Number(missingItem.item.trim());
+      quantityDifferenceByStockItemId[stockItemId] = (quantityDifferenceByStockItemId[stockItemId] ?? 0) - Number(missingItem.quantity);
     }
-    return missingQuantityByArticle;
+    return quantityDifferenceByStockItemId;
   }
 }

@@ -25,9 +25,17 @@ public final class StationControl {
 
 	// pickingu e gata, eliberam lu din statie (PTTS1 sau PTTT1)
 	public void release(String station) throws Exception {
+		sendRelease(station, Constants.RELEASE);
+	}
+
+	public void release(String station, String exitConveyor) throws Exception {
+		sendRelease(station, Constants.RELEASE + Constants.RELEASE_EXIT_SEPARATOR + exitConveyor);
+	}
+
+	private void sendRelease(String station, String releaseMessage) throws Exception {
 		try (JMSContext context = new ActiveMQConnectionFactory(Broker.URL).createContext()) {
-			context.createProducer().send(context.createQueue(station), Constants.RELEASE);
-			log.info("SERVER -> SIM [{}] {}", station, Constants.RELEASE);
+			context.createProducer().send(context.createQueue(station), releaseMessage);
+			log.info("SERVER -> SIM [{}] {}", station, releaseMessage);
 		}
 		log.info("{}: released", station);
 	}

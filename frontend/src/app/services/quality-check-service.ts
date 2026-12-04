@@ -23,4 +23,12 @@ export class QualityCheckApi {
     getToteAtQualityCheck(): Observable<QualityCheckTote | null> {
         return this.http.get<QualityCheckTote | null>(API_BASE_URL + '/quality-check');
     }
+
+    confirm(): Observable<void> {
+        return this.http.post<void>(API_BASE_URL + '/quality-check/confirm', {});
+    }
+
+    reportMissingItems(quantityDifferenceByStockItemId: Record<number, number>): Observable<void> {
+        return this.http.post<void>(API_BASE_URL + '/quality-check/missing', quantityDifferenceByStockItemId);
+    }
 }

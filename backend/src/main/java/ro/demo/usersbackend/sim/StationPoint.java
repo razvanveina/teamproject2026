@@ -7,12 +7,14 @@ import jakarta.jms.JMSConsumer;
 import jakarta.jms.JMSContext;
 import jakarta.jms.JMSException;
 import jakarta.jms.Message;
+import ro.demo.usersbackend.common.Constants;
 
 public class StationPoint extends ServerPoint {
 
 	private static final Logger log = LogManager.getLogger(StationPoint.class);
 
 	private boolean released;
+	private String releasedExitName;
 	private JMSConsumer consumer;
 
 	public StationPoint(String name, int x, int y) {
@@ -39,9 +41,20 @@ public class StationPoint extends ServerPoint {
 			}
 			if (message != null && !released) {
 				released = true;
-				log.info(name + ": " + loadUnit.barcode() + " released");
+				releasedExitName = findExitName(message);
+				log.info(name + ": " + loadUnit.barcode() + " released"
+						+ (releasedExitName == null ? "" : " to " + releasedExitName));
 			}
 		}
+	}
+
+	private String findExitName(Message message) throws JMSException {
+		String releaseMessage = message.getBody(String.class);
+		String exitPrefix = Constants.RELEASE + Constants.RELEASE_EXIT_SEPARATOR;
+		if (releaseMessage == null || !releaseMessage.startsWith(exitPrefix)) {
+			return null;
+		}
+		return releaseMessage.substring(exitPrefix.length());
 	}
 
 	private void pull() {
@@ -51,8 +64,17 @@ public class StationPoint extends ServerPoint {
 		}
 		loadUnit = arrivingLoadUnit;
 		released = false;
+		releasedExitName = null;
 		log.info(arrivingLoadUnit.barcode() + " arrived at " + name);
 		announceLU(arrivingLoadUnit);
+	}
+
+	@Override
+	public synchronized SimLoadUnit getAvailableLU(Entity asking) {
+		if (releasedExitName != null && !releasedExitName.equals(asking.getName())) {
+			return null;
+		}
+		return getAvailableLU();
 	}
 
 	@Override
@@ -63,6 +85,7 @@ public class StationPoint extends ServerPoint {
 		SimLoadUnit leavingLoadUnit = loadUnit;
 		loadUnit = null;
 		released = false;
+		releasedExitName = null;
 		return leavingLoadUnit;
 	}
 

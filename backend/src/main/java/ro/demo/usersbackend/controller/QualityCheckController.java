@@ -45,7 +45,7 @@ public class QualityCheckController {
 	}
 
 	@PostMapping("/missing")
-	public void missing(@RequestBody Map<Long, Integer> difference) {
+	public void missing(@RequestBody Map<Long, Integer> difference) throws Exception {
 		qualityCheckService.missing(difference);
 	}
 }

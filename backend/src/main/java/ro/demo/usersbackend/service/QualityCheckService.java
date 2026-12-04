@@ -29,6 +29,7 @@ import ro.demo.usersbackend.repository.LoadUnitRepository;
 import ro.demo.usersbackend.repository.LocationRepository;
 import ro.demo.usersbackend.repository.TransportOrderRepository;
 import ro.demo.usersbackend.server.reservation.ReservationService;
+import ro.demo.usersbackend.server.mfs.StationControl;
 
 @Service
 public class QualityCheckService {
@@ -65,7 +66,7 @@ public class QualityCheckService {
 		return new QualityCheckToteResponse(loadUnit.getBarcode(), stockItems);
 	}
 
-	public void confirm() {
+	public void confirm() throws Exception {
 		new WithSessionAndTransaction<Void>() {
 
 			@Override
@@ -73,10 +74,12 @@ public class QualityCheckService {
 				createTransportOrder(session, Constants.QC, Constants.DP14);
 			}
 		}.run();
+
+		StationControl.getInstance().release(Constants.QC, Constants.QC_PASSED_EXIT);
 	}
 
-	public void missing(Map<Long, Integer> difference) {
-		new WithSessionAndTransaction<Boolean>() {
+	public void missing(Map<Long, Integer> difference) throws Exception {
+		new WithSessionAndTransaction<Void>() {
 
 			@Override
 			protected void executeBusinessLogic(Session session) {
@@ -115,6 +118,7 @@ public class QualityCheckService {
 			}
 		}.run();
 
+		StationControl.getInstance().release(Constants.QC, Constants.QC_MISSING_ITEMS_EXIT);
 	}
 
 	private LoadUnit getLoadUnit(Session session) {

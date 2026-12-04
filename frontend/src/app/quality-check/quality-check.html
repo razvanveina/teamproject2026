@@ -48,7 +48,7 @@
 
         @for (missingItem of missingItems(); track $index; let index = $index) {
         <div class="missing-item-row">
-            <input class="missing-item-field item-field" placeholder="Item" [value]="missingItem.item"
+            <input class="missing-item-field item-field" placeholder="Stock item ID" [value]="missingItem.item"
                 (input)="updateMissingItem(index, 'item', $any($event.target).value)" />
             <input class="missing-item-field quantity-field" type="number" min="1" placeholder="Qty"
                 [value]="missingItem.quantity"

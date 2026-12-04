@@ -150,6 +150,9 @@ public final class Constants {
 
 	// mesaje dintre sv si sim
 	public static final String RELEASE = "release";
+	public static final String RELEASE_EXIT_SEPARATOR = ":";
+	public static final String QC_PASSED_EXIT = "C73";
+	public static final String QC_MISSING_ITEMS_EXIT = "C74";
 	public static final String HOLD = "Hold";
 	public static final String GET_ENTITIES = "getEntities";
 	public static final String CREATE_LU = "createLU";
