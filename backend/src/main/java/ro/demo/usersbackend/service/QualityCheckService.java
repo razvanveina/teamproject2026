@@ -1,5 +1,6 @@
 package ro.demo.usersbackend.service;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -11,6 +12,9 @@ import org.springframework.web.server.ResponseStatusException;
 
 import ro.demo.usersbackend.common.Constants;
 import ro.demo.usersbackend.core.persistence.WithSessionAndTransaction;
+import ro.demo.usersbackend.dto.QualityCheckStockItemResponse;
+import ro.demo.usersbackend.dto.QualityCheckToteResponse;
+import ro.demo.usersbackend.entity.ArticlePackagingUnitType;
 import ro.demo.usersbackend.entity.LoadUnit;
 import ro.demo.usersbackend.entity.Location;
 import ro.demo.usersbackend.entity.Reservation;
@@ -24,8 +28,8 @@ import ro.demo.usersbackend.repository.TransportOrderRepository;
 
 @Service
 public class QualityCheckService {
-	public LoadUnit getLoadUnit() {
-		return new WithSessionAndTransaction<LoadUnit>() {
+	public QualityCheckToteResponse getLoadUnit() {
+		return new WithSessionAndTransaction<QualityCheckToteResponse>() {
 
 			@Override
 			protected void executeBusinessLogic(Session session) {
@@ -34,10 +38,25 @@ public class QualityCheckService {
 				if (loadUnits.size() == 0) {
 					setReturnValue(null);
 				} else {
-					setReturnValue(loadUnits.get(0));
+					setReturnValue(toResponse(loadUnits.get(0)));
 				}
 			}
 		}.run();
+	}
+
+	private QualityCheckToteResponse toResponse(LoadUnit loadUnit) {
+		List<QualityCheckStockItemResponse> stockItems = new ArrayList<>();
+		for (StockItem stockItem : loadUnit.getStockItems()) {
+			String retrievalOrderId = null;
+			if (stockItem.getReservation() != null) {
+				retrievalOrderId = stockItem.getReservation().getRetrievalOrderLine().getOrder().getOrderId();
+			}
+			ArticlePackagingUnitType packaging = stockItem.getArticlePackagingUnitType();
+			stockItems.add(new QualityCheckStockItemResponse(stockItem.getId(),
+					packaging.getArticle().getDescription(), stockItem.getQuantity(),
+					packaging.getPackagingUnitType().getName(), retrievalOrderId));
+		}
+		return new QualityCheckToteResponse(loadUnit.getBarcode(), stockItems);
 	}
 
 	public void confirm() {

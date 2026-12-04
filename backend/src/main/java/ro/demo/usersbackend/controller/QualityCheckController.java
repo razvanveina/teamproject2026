@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
-import ro.demo.usersbackend.entity.LoadUnit;
+import ro.demo.usersbackend.dto.QualityCheckToteResponse;
 import ro.demo.usersbackend.service.QualityCheckService;
 
 @RestController
@@ -27,7 +27,7 @@ public class QualityCheckController {
 	}
 
 	@GetMapping
-	public LoadUnit getLoadUnit() {
+	public QualityCheckToteResponse getLoadUnit() {
 		return qualityCheckService.getLoadUnit();
 	}
 

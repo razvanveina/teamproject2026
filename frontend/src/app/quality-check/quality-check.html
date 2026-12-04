@@ -6,7 +6,8 @@
             <table>
                 <thead>
                     <tr>
-                        <th>Stock item</th>
+                        <th>Stock item ID</th>
+                        <th>Article</th>
                         <th>Quantity</th>
                         <th>Packaging type</th>
                         <th>Retrieval order</th>
@@ -16,8 +17,9 @@
                     @for (stockItem of currentTote.stockItems; track stockItem.stockItemId) {
                     <tr>
                         <td>{{ stockItem.stockItemId }}</td>
+                        <td>{{ stockItem.articleDescription }}</td>
                         <td>{{ stockItem.quantity }}</td>
-                        <td>{{ stockItem.packagingTypeId }}</td>
+                        <td>{{ stockItem.packagingTypeName }}</td>
                         <td>{{ stockItem.retrievalOrderId ?? '-' }}</td>
                     </tr>
                     }

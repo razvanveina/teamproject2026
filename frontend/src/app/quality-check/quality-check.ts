@@ -33,7 +33,12 @@ export class QualityCheck implements OnInit, OnDestroy {
 
   refreshTote(): void {
     this.api.getToteAtQualityCheck().subscribe({
-      next: tote => this.tote.set(tote),
+      next: tote => {
+        if (tote !== null && tote.barcode !== this.tote()?.barcode) {
+          this.log.action('QC: tote ' + tote.barcode + ' arrived at QC');
+        }
+        this.tote.set(tote);
+      },
     });
   }
 

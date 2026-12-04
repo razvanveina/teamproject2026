@@ -1,11 +1,13 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
+import { Observable } from 'rxjs';
 import { API_BASE_URL } from '../api.config';
 
 export interface QualityCheckStockItem {
     stockItemId: number;
+    articleDescription: string;
     quantity: number;
-    packagingTypeId: number;
+    packagingTypeName: string;
     retrievalOrderId: string | null;
 }
 
@@ -17,5 +19,8 @@ export interface QualityCheckTote {
 @Injectable({ providedIn: 'root' })
 export class QualityCheckApi {
     private http = inject(HttpClient);
-}
 
+    getToteAtQualityCheck(): Observable<QualityCheckTote | null> {
+        return this.http.get<QualityCheckTote | null>(API_BASE_URL + '/quality-check');
+    }
+}
