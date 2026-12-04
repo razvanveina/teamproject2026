@@ -32,7 +32,10 @@ import jakarta.persistence.OneToMany;
 		@NamedQuery(name = LoadUnit.FIND_BY_TYPE_IN_DECANTING_OR_TPT1, //
 				query = "from LoadUnit u where u.type = :type and u.location.name in :places"), //
 		@NamedQuery(name = LoadUnit.BY_SHIPPING_ORDER, //
-				query = "from LoadUnit u where u.shippingOrder = :order order by u.id") //
+				query = "from LoadUnit u where u.shippingOrder = :order order by u.id"), //
+		@NamedQuery(name = LoadUnit.COUNT_EMPTY_TOTES_ON_POINTS, //
+				query = "select count(u) from LoadUnit u where u.type = :tote and u.location.name in :points"
+						+ " and u.stockItems is empty") //
 })
 public class LoadUnit {
 	public static final String BY_BARCODE = "LoadUnit.findByBarcode";
@@ -41,6 +44,7 @@ public class LoadUnit {
 	public static final String COUNT_BY_LOCATION_NAME = "LoadUnit.countByLocationName";
 	public static final String FIND_BY_TYPE_IN_DECANTING_OR_TPT1 = "LoadUnit.findByTypeInDecantingOrTpt1";
 	public static final String BY_SHIPPING_ORDER = "LoadUnit.findByShippingOrder";
+	public static final String COUNT_EMPTY_TOTES_ON_POINTS = "LoadUnit.countEmptyTotesOnPoints";
 
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)

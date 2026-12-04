@@ -56,6 +56,9 @@ public class Sim {
 	private JMSContext context;
 
 	private boolean skipSave = false;
+	// cereri createLU care n-au incaput (inceputul benzii era ocupat); le reincercam, nu le pierdem
+	private final List<String> pendingCreates = new ArrayList<>();
+	private final List<Long> pendingSince = new ArrayList<>();
 
 	public static void main(String[] args) throws IOException {
 		Sim sim = new Sim();
@@ -98,24 +101,60 @@ public class Sim {
 	private void listen() {
 		while (true) {
 			try {
-				Message message = consumer.receive();
+				retryPendingCreates();
+				Message message = consumer.receive(Constants.CREATE_LU_RETRY);
 				if (message instanceof TextMessage text) {
 					String request = text.getText();
 					if (request.equals(Constants.GET_ENTITIES)) {
 						String response = entities.stream().map(Entity::getName).collect(Collectors.joining(","));
 						put(response);
 					} else if (request.startsWith(Constants.CREATE_LU)) {
-						String[] s = request.split(" ");
-						entities.forEach(e -> {
-							if (e.getName().equals(s[2])) {
-								e.addLoadUnit(new SimLoadUnit(s[1], s.length > 3 ? s[3] : Constants.TOTE_TYPE), this);
-							}
-						});
+						if (!createLoadUnit(request)) {
+							pendingCreates.add(request);
+							pendingSince.add(System.currentTimeMillis());
+							log.warn("{}: no room, retrying", request);
+						}
 					}
 				}
 			} catch (Exception e) {
 				log.error("Exception", e);
 			}
+		}
+	}
+
+	// "createLU barcode entitate tip"; false daca entitatea nu l-a putut lua acum (ex. banda plina la inceput)
+	private boolean createLoadUnit(String request) {
+		String[] s = request.split(" ");
+		for (Entity entity : entities) {
+			if (entity.hasLoadUnit(s[1])) {
+				log.error("{}: load unit {} is already in the simulator", request, s[1]);
+				return true;
+			}
+		}
+		for (Entity entity : entities) {
+			if (entity.getName().equals(s[2])) {
+				return entity.addLoadUnit(new SimLoadUnit(s[1], s.length > 3 ? s[3] : Constants.TOTE_TYPE), this);
+			}
+		}
+		log.error("{}: no entity {}", request, s[2]);
+		return true;
+	}
+
+	// in ordinea in care au venit; renuntam dupa CREATE_LU_GIVE_UP (ex. barcode-ul e deja in sim)
+	private void retryPendingCreates() {
+		int i = 0;
+		while (i < pendingCreates.size()) {
+			String request = pendingCreates.get(i);
+			if (createLoadUnit(request)) {
+				log.info("{}: created after retry", request);
+			} else if (System.currentTimeMillis() - pendingSince.get(i) > Constants.CREATE_LU_GIVE_UP) {
+				log.error("{}: still no room, given up", request);
+			} else {
+				i++;
+				continue;
+			}
+			pendingCreates.remove(i);
+			pendingSince.remove(i);
 		}
 	}
 
@@ -388,6 +427,7 @@ public class Sim {
 		Conveyor c10 = add(new Conveyor("C10", new Point(172, 524), 120, 560, 240, 560));
 		Conveyor c11 = add(new Conveyor("C11", new Point(58, 730), 120, 560, 120, 900));
 		Conveyor c12 = add(new Conveyor("C12", new Point(172, 945), 120, 900, 240, 900));
+		Conveyor c87 = add(new Conveyor("C87", new Point(92, 1060), 120, 900, 50, 900, 50, 1100)); // EMPTY -> EMPTY_TOTES
 		Conveyor c14 = add(new Conveyor("C14", new Point(1800, 262), 1900, 300, 1728, 300));
 		Conveyor c15 = add(new Conveyor("C15", new Point(1250, 345), 1728, 300, 768, 300));
 
@@ -501,7 +541,9 @@ public class Sim {
 		InfoPoint ip11 = add(new InfoPoint(Constants.IP11, 448, 900, true));
 		InfoPoint ip12 = add(new InfoPoint(Constants.IP12, 1728, 560));
 		InfoPoint ip13 = add(new InfoPoint(Constants.IP13, 1408, 900, true));
-		InfoPoint e = add(new InfoPoint(Constants.EMPTY, 120, 900));
+		// EMPTY: 0 = C12 pe bucla de jos (default), 1 = C87 spre EMPTY_TOTES (prea multe tote-uri goale pe banda)
+		DecisionPoint e = add(new DecisionPoint(Constants.EMPTY, 120, 900));
+		TargetTransportPoint emptyTotes = add(new TargetTransportPoint(Constants.EMPTY_TOTES, 50, 1100, true));
 
 		DecisionPoint dp1 = add(new DecisionPoint(Constants.DP1, 560, 560));
 		DecisionPoint dp2 = add(new DecisionPoint(Constants.DP2, 768, 300, true));
@@ -613,7 +655,11 @@ public class Sim {
 		c11.getSource().add(dp3);
 		e.getSource().add(c11);
 		e.getSource().add(c13);
+		e.getTarget().add(c12);
+		e.getTarget().add(c87);
 		c12.getSource().add(e);
+		c87.getSource().add(e);
+		emptyTotes.getSource().add(c87);
 
 		dp11.getSource().add(c12);
 		zone(dp11, c60, pttt1, c61, c62, ip11);

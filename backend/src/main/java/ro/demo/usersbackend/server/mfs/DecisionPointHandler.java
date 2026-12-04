@@ -55,8 +55,7 @@ public abstract class DecisionPointHandler extends PointHandler {
 			return;
 		}
 
-		// DP2 isi decide singur drumul pentru un tote fara TO (rezervat -> bucla, liber -> TPT1), nu il tine
-		if (target == null && !Constants.DP2.equals(point) && hasStock(arrived.loadUnit())) {
+		if (target == null && holdsTotesWithoutOrder() && hasStock(arrived.loadUnit())) {
 			sendReply(Constants.HOLD);
 			log.error("{}: load unit {} has stock but no active transport order, held at {}", point, arrived.loadUnit(),
 					point);
@@ -77,6 +76,12 @@ public abstract class DecisionPointHandler extends PointHandler {
 
 		sendReply(reply);
 		log.info("{}: load unit {} going to {}, reply {}", point, arrived.loadUnit(), target, reply);
+	}
+
+	// un tote cu marfa si fara TO e tinut pe loc (Hold); DP-urile care stiu singure unde il trimit (DP2, EMPTY)
+	// suprascriu metoda si intorc false
+	protected boolean holdsTotesWithoutOrder() {
+		return true;
 	}
 
 	private void sendReply(String reply) {

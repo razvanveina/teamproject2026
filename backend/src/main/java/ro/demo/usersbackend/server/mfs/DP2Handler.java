@@ -19,6 +19,12 @@ public class DP2Handler extends DecisionPointHandler {
 		super(Constants.DP2);
 	}
 
+	// DP2 decide singur pentru un tote fara TO (rezervat -> bucla, liber -> TPT1), nu il tine pe loc
+	@Override
+	protected boolean holdsTotesWithoutOrder() {
+		return false;
+	}
+
 	// 0 = DP2 -> TPT1 (C5) ; 1 = DP2 -> IP1 (C4), bucla
 	// iese la TPT1 daca TO-ul e spre TPT1 sau spre o locatie din afara benzii (ex.
 	// PICK), altfel (PTTS, PTTT) mai face o tura

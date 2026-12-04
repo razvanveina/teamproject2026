@@ -87,6 +87,9 @@ public class AutomaticRetrievalService extends AbstractProcess {
 					}.run();
 				} else if (Constants.CREATED.equals(node.path("type").asText())) {
 					lucHandler.handle(text);
+				} else if (Constants.DECIDE.equals(node.path("type").asText())) {
+					// DP-ul trimite si ARRIVED; decizia se ia acolo, DECIDE nu mai are nimic de facut
+					continue;
 				} else {
 					TelegramHandling.getInstance().route(node.path("point").asText(), text);
 				}

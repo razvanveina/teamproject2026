@@ -84,9 +84,8 @@ public class SimPickingService {
 				return tote;
 			}
 		}
-		log.warn("Sim picking: all {} totes on {} are leaving, showing {}", totes.size(), point,
-				totes.get(0).getBarcode());
-		return totes.get(0);
+		// toate pleaca (confirmate, inca nu au ajuns la punctul urmator): statia asteapta tote-ul urmator
+		return null;
 	}
 
 	// are un TO activ care pleaca chiar din punctul asta (facut la Confirm)

@@ -3,9 +3,11 @@ package ro.demo.usersbackend.server.automatic;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -52,6 +54,8 @@ public class AutoOperatorProcess extends AbstractProcess {
 
 	// carton -> eticheta (orderId) care asteapta sa fie PRINTED
 	private final Map<String, String> waitingLabels = new HashMap<>();
+	// cartoane trimise la gate in tura asta: lista de la OUT e citita la inceputul turei si inca le contine
+	private final Set<String> sentThisCycle = new HashSet<>();
 
 	public AutoOperatorProcess() {
 		super(NAME);
@@ -133,17 +137,21 @@ public class AutoOperatorProcess extends AbstractProcess {
 				log.warn("Auto operator: zone {} {}", station, e.getReason());
 			} catch (RuntimeException e) {
 				log.error("Auto operator: zone {} {}", station, e.toString());
+			} finally {
+				// nu tinem zona ocupata intre doua ture, ca un operator sa poata intra in ea
+				picking.leave(station, USER);
 			}
 		}
 	}
 
 	// tote-ul de la OUT cu order PICKED: scan, carton, confirm, eliberam OUT
 	private void shipToteAtOut() {
+		sentThisCycle.clear();
 		for (Map<String, String> waiting : loadUnits.findLoadUnitsAtOut()) {
 			String barcode = waiting.get("barcode");
 			// cartonul deja expediat asteapta doar eticheta; nu-l mai trecem o data prin
 			// shipping
-			if (waitingLabels.containsKey(barcode)) {
+			if (waitingLabels.containsKey(barcode) || sentThisCycle.contains(barcode)) {
 				continue;
 			}
 			try {
@@ -185,6 +193,7 @@ public class AutoOperatorProcess extends AbstractProcess {
 				}
 				loadUnits.confirmLabelAndSendCartonToGate(carton, entry.getValue(), USER);
 				waitingLabels.remove(carton);
+				sentThisCycle.add(carton);
 				log.info("Auto operator: carton {} sent to the gate", carton);
 			} catch (ResponseStatusException e) {
 				log.warn("Auto operator: label {} {}", carton, e.getReason());

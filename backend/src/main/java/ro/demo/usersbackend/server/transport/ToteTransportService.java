@@ -97,7 +97,7 @@ public class ToteTransportService extends AbstractProcess {
 	private static StorageLocation findFreePlace(Session session, List<ArticlePickingLocation> places) {
 		for (ArticlePickingLocation place : places) {
 			StorageLocation location = place.getLocation();
-			if (location.getLoadUnit() == null && !hasTransportTo(session, location)) {
+			if (isFree(session, location)) {
 				return location;
 			}
 		}
@@ -127,6 +127,15 @@ public class ToteTransportService extends AbstractProcess {
 			return b.getX() + b.getY() + b.getZ();
 		}
 		return Math.abs(a.getX() - b.getX()) + Math.abs(a.getY() - b.getY()) + Math.abs(a.getZ() - b.getZ());
+	}
+
+	// liber = niciun tote pe el si niciunul pe drum spre el
+	// numaram cu o interogare noua, nu cu location.getLoadUnit(): ciclul tine o singura sesiune, iar lista
+	// loadUnits a locatiei poate fi incarcata mai devreme in ciclu, inainte ca un tote sa ajunga pe ea
+	private static boolean isFree(Session session, StorageLocation location) {
+		long totes = session.createNamedQuery(LoadUnit.COUNT_BY_LOCATION_NAME, Long.class)
+				.setParameter("name", location.getName()).getSingleResult();
+		return totes == 0 && !hasTransportTo(session, location);
 	}
 
 	private static boolean hasTransportTo(Session session, StorageLocation location) {

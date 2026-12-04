@@ -108,6 +108,8 @@ public final class Constants {
 			PTTS2, PTTS3, IP2, DP5, IP5, DP7, IP7, PTTS4, PTTS5, DP10, IP10, DP12, IP12);
 
 	public static final int PTTT_LANE_SLOTS = 3;
+	// peste atatea tote-uri goale pe banda, EMPTY le trimite pe C87 in EMPTY_TOTES (5 zone x 4 locuri in fata PTTT)
+	public static final int MAX_EMPTY_TOTES_ON_CONVEYOR = 20;
 	public static final int PTTS_LANE_SLOTS = 3;
 
 	// location names
@@ -139,6 +141,7 @@ public final class Constants {
 	public static final String GET_ENTITIES = "getEntities";
 	public static final String CREATE_LU = "createLU";
 	public static final String CREATED = "Created";
+	public static final String DECIDE = "DECIDE"; // mesajul DP-ului din sim, in afara de ARRIVED
 	public static final String SETUP = "SETUP";
 
 	// logging
@@ -173,6 +176,8 @@ public final class Constants {
 	public static final int MIN_CONVEYOR_CAPACITY = 1;
 	public static final int CONVEYOR_LABEL_OFFSET = 36;
 	public static final int TOTE_GAP = 7; // spatiu intre doua cutii pe banda
+	public static final long CREATE_LU_RETRY = 500; // cat de des reincearca sim-ul un createLU care n-a incaput
+	public static final long CREATE_LU_GIVE_UP = 60000; // dupa cat renunta
 
 	// load unit types din sim
 	public static final String TOTE_TYPE = "TOTE";
@@ -184,6 +189,7 @@ public final class Constants {
 	public static final Color HELD_POINT_COLOR = new Color(255, 225, 110);
 	public static final String PICKING_ZONE_LABEL = "Picking Zone";
 	public static final String DECANTING_ZONE_LABEL = "Decanting Zone";
+	public static final String EMPTY_TOTES_ZONE_LABEL = "Empty Totes Zone";
 	public static final String ADD_LOAD_UNIT = "Add Load Unit";
 
 	// printing
