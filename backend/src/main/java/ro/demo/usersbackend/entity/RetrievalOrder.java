@@ -73,7 +73,8 @@ public class RetrievalOrder {
 	@Column(nullable = false)
 	private boolean automatic;
 
-	// default 0: altfel Hibernate nu poate adauga coloana NOT NULL intr-un tabel care are deja ordere
+	// default 0: altfel Hibernate nu poate adauga coloana NOT NULL intr-un tabel
+	// care are deja ordere
 	@ColumnDefault("0")
 	@Column(nullable = false)
 	private boolean qc;
@@ -85,7 +86,19 @@ public class RetrievalOrder {
 	private String pickedBy;
 
 	public RetrievalOrder() {
-		super();
+	}
+
+	public RetrievalOrder(RetrievalOrder order) {
+		id = order.id;
+		orderId = order.orderId;
+		status = order.status;
+		lines = order.lines;
+		destination = order.destination;
+		pickingLocation = order.pickingLocation;
+		automatic = order.automatic;
+		qc = order.qc;
+		shippingUser = order.shippingUser;
+		pickedBy = order.pickedBy;
 	}
 
 	public String getOrderId() {

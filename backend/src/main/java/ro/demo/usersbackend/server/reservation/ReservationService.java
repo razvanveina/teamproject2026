@@ -73,7 +73,7 @@ public class ReservationService extends AbstractProcess {
 		}
 	}
 
-	private boolean reserve(Session session, RetrievalOrder order, List<String> items) {
+	public boolean reserve(Session session, RetrievalOrder order, List<String> items) {
 		for (RetrievalOrderLine line : order.getLines()) {
 			int available = findAvailableStock(session, line.getArticle()).stream()
 					.mapToInt(StockItem::getTotalQuantity).sum();

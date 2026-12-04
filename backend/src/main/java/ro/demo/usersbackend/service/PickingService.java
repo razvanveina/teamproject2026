@@ -335,7 +335,7 @@ public class PickingService {
 
 	// aceeasi inregistrare ca la inventar: o verificare pe tote si diferenta gasita
 	// motivul vine de la ecran: DAMAGED sau MISSING
-	private void saveStockAdjustment(Session session, StockItem item, int found, String reason) {
+	public void saveStockAdjustment(Session session, StockItem item, int found, String reason) {
 		LocalDateTime now = LocalDateTime.now();
 		InventoryOrder inventoryOrder = new InventoryOrder();
 		inventoryOrder.setCreatedAt(now);

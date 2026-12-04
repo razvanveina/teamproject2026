@@ -541,6 +541,9 @@ public class Sim {
 		InfoPoint ip11 = add(new InfoPoint(Constants.IP11, 448, 900, true));
 		InfoPoint ip12 = add(new InfoPoint(Constants.IP12, 1728, 560));
 		InfoPoint ip13 = add(new InfoPoint(Constants.IP13, 1408, 900, true));
+		InfoPoint ip14 = add(new InfoPoint(Constants.IP14, 2650, 800, true));
+		InfoPoint ip15 = add(new InfoPoint(Constants.IP15, 2100, 800));
+
 		// EMPTY: 0 = C12 pe bucla de jos (default), 1 = C87 spre EMPTY_TOTES (prea multe tote-uri goale pe banda)
 		DecisionPoint e = add(new DecisionPoint(Constants.EMPTY, 120, 900));
 		TargetTransportPoint emptyTotes = add(new TargetTransportPoint(Constants.EMPTY_TOTES, 50, 1100, true));
@@ -559,10 +562,7 @@ public class Sim {
 		DecisionPoint dp12 = add(new DecisionPoint(Constants.DP12, 1520, 560));
 		DecisionPoint dp13 = add(new DecisionPoint(Constants.DP13, 1520, 900, true));
 		DecisionPoint dp14 = add(new DecisionPoint(Constants.DP14, 2300, 800, true));
-		DecisionPoint dp15 = add(new DecisionPoint(Constants.DP15, 2100, 800)); // la mijloc: C73 (de la QC) + (de
-																				// jos) -> shipping
 		DecisionPoint dp16 = add(new DecisionPoint(Constants.DP16, 1900, 900, true));
-		InfoPoint ip14 = add(new InfoPoint(Constants.IP14, 2650, 800, true));
 		StationPoint out1 = add(new StationPoint(Constants.OUT1, 2475, 700));
 		StationPoint out2 = add(new StationPoint(Constants.OUT2, 2475, 900, true));
 		DecisionPoint gp1 = add(new DecisionPoint(Constants.GP1, 2000, 1120));
@@ -693,7 +693,7 @@ public class Sim {
 		qc.getTarget().add(c73);
 		qc.getTarget().add(c74);
 		c73.getSource().add(qc);
-		dp15.getSource().add(c73); // C73 (de la QC) coboara in DP15
+		ip15.getSource().add(c73); // C73 (de la QC) coboara in DP15
 		c74.getSource().add(qc);
 		c85.getTarget().add(ip12);
 		ip12.getSource().add(c85);
@@ -765,10 +765,11 @@ public class Sim {
 
 		// de la change (partea lui Mihai) spre zona de shipping
 		c75.getSource().add(dp16);
-		dp15.getSource().add(c75);
+		dp16.getTarget().add(c75); // change: 0 = C72 spre QC, 1 = C75 spre shipping
+		ip15.getSource().add(c75);
 		// DP15: o singura iesire, C82 spre DP14 (zona de shipping)
-		dp15.getTarget().add(c82);
-		c82.getSource().add(dp15);
+		ip15.getTarget().add(c82);
+		c82.getSource().add(ip15);
 		dp14.getSource().add(c82);
 
 		// DP14: 0 = C77 spre OUT1 (sus, default), 1 = C78 spre OUT2 (jos)

@@ -50,6 +50,15 @@ public class RetrievalOrderLine {
 		super();
 	}
 
+	public RetrievalOrderLine(RetrievalOrderLine line) {
+		id = line.id;
+		article = line.article;
+		quantity = line.quantity;
+		order = line.order;
+		status = line.status;
+		reservations = line.reservations;
+	}
+
 	public Article getArticle() {
 		return article;
 	}

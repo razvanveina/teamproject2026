@@ -6,40 +6,47 @@ import java.util.Map;
 import java.util.Optional;
 
 import org.hibernate.Session;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 import ro.demo.usersbackend.common.Constants;
+import ro.demo.usersbackend.controller.DataController;
 import ro.demo.usersbackend.core.persistence.WithSessionAndTransaction;
 import ro.demo.usersbackend.dto.QualityCheckStockItemResponse;
 import ro.demo.usersbackend.dto.QualityCheckToteResponse;
 import ro.demo.usersbackend.entity.ArticlePackagingUnitType;
 import ro.demo.usersbackend.entity.LoadUnit;
 import ro.demo.usersbackend.entity.Location;
-import ro.demo.usersbackend.entity.Reservation;
 import ro.demo.usersbackend.entity.RetrievalOrder;
+import ro.demo.usersbackend.entity.RetrievalOrderLine;
 import ro.demo.usersbackend.entity.StockItem;
 import ro.demo.usersbackend.entity.TransportOrder;
 import ro.demo.usersbackend.entity.TransportOrderStatus;
 import ro.demo.usersbackend.repository.LoadUnitRepository;
 import ro.demo.usersbackend.repository.LocationRepository;
 import ro.demo.usersbackend.repository.TransportOrderRepository;
+import ro.demo.usersbackend.server.reservation.ReservationService;
 
 @Service
 public class QualityCheckService {
+	private static final Logger log = LoggerFactory.getLogger(DataController.class);
+
+	PickingService pickingService;
+
+	public QualityCheckService(PickingService pickingService) {
+		super();
+		this.pickingService = pickingService;
+	}
+
 	public QualityCheckToteResponse getLoadUnit() {
 		return new WithSessionAndTransaction<QualityCheckToteResponse>() {
 
 			@Override
 			protected void executeBusinessLogic(Session session) {
-				List<LoadUnit> loadUnits = new LoadUnitRepository(session).findByLocationName(Constants.QC);
-
-				if (loadUnits.size() == 0) {
-					setReturnValue(null);
-				} else {
-					setReturnValue(toResponse(loadUnits.get(0)));
-				}
+				setReturnValue(toResponse(getLoadUnit(session)));
 			}
 		}.run();
 	}
@@ -52,9 +59,8 @@ public class QualityCheckService {
 				retrievalOrderId = stockItem.getReservation().getRetrievalOrderLine().getOrder().getOrderId();
 			}
 			ArticlePackagingUnitType packaging = stockItem.getArticlePackagingUnitType();
-			stockItems.add(new QualityCheckStockItemResponse(stockItem.getId(),
-					packaging.getArticle().getDescription(), stockItem.getQuantity(),
-					packaging.getPackagingUnitType().getName(), retrievalOrderId));
+			stockItems.add(new QualityCheckStockItemResponse(stockItem.getId(), packaging.getArticle().getDescription(),
+					stockItem.getQuantity(), packaging.getPackagingUnitType().getName(), retrievalOrderId));
 		}
 		return new QualityCheckToteResponse(loadUnit.getBarcode(), stockItems);
 	}
@@ -64,49 +70,85 @@ public class QualityCheckService {
 
 			@Override
 			protected void executeBusinessLogic(Session session) {
-				LoadUnit loadUnit = new LoadUnitRepository(session).findByLocationName(Constants.QC).get(0);
-
-				LocationRepository locationRepository = new LocationRepository(session);
-
-				Optional<Location> qc = locationRepository.findByName(Constants.QC);
-				Optional<Location> dp15 = locationRepository.findByName(Constants.DP15);
-
-				if (qc.isEmpty()) {
-					throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Location " + Constants.QC + " not found.");
-				}
-
-				if (dp15.isEmpty()) {
-					throw new ResponseStatusException(HttpStatus.NOT_FOUND,
-							"Location " + Constants.DP15 + " not found.");
-				}
-
-				TransportOrder order = new TransportOrder(qc.get(), dp15.get(), TransportOrderStatus.ACTIVE, loadUnit);
-
-				new TransportOrderRepository(session).save(order);
+				createTransportOrder(session, Constants.QC, Constants.DP14);
 			}
 		}.run();
 	}
 
 	public void missing(Map<Long, Integer> difference) {
-		new WithSessionAndTransaction<Void>() {
+		new WithSessionAndTransaction<Boolean>() {
 
 			@Override
 			protected void executeBusinessLogic(Session session) {
-				LoadUnit loadUnit = new LoadUnitRepository(session).findByLocationName(Constants.QC).get(0);
+				List<String> items = new ArrayList<>();
+				LoadUnit loadUnit = getLoadUnit(session);
+
 				RetrievalOrder order = loadUnit.getStockItems().get(0).getReservation().getRetrievalOrderLine()
 						.getOrder();
+				List<RetrievalOrderLine> copiedLines = new ArrayList<RetrievalOrderLine>();
 
 				for (StockItem item : loadUnit.getStockItems()) {
 					if (!difference.containsKey(item.getId())) {
 						continue;
 					}
 
-					item.setQuantity(item.getQuantity() + difference.get(item.getId()));
+					int newQuantity = item.getQuantity() + difference.get(item.getId());
+					pickingService.saveStockAdjustment(session, item, newQuantity, "Quality Check");
+					item.setQuantity(newQuantity);
 
-					Reservation reservation = new Reservation();
+					RetrievalOrderLine line = item.getReservation().getRetrievalOrderLine();
+					RetrievalOrderLine copiedLine = new RetrievalOrderLine(line);
+					copiedLine.setQuantity(line.getQuantity() - item.getQuantity());
+					copiedLines.add(copiedLine);
 				}
-			}
-		};
 
+				RetrievalOrder copiedOrder = new RetrievalOrder(copiedLines.get(0).getOrder());
+				copiedOrder.setLines(copiedLines);
+				ReservationService reservationService = new ReservationService();
+				boolean reserved = reservationService.reserve(session, copiedOrder, items);
+				if (reserved) {
+					log.info("missing stock for order {} reserved", order.getId());
+					items.forEach(item -> log.info(item));
+				}
+
+				createTransportOrder(session, Constants.QC, Constants.DP11);
+			}
+		}.run();
+
+	}
+
+	private LoadUnit getLoadUnit(Session session) {
+		List<LoadUnit> loadUnits = new LoadUnitRepository(session).findByLocationName(Constants.QC);
+
+		if (loadUnits.size() == 0) {
+			return null;
+		} else {
+			return loadUnits.get(0);
+		}
+	}
+
+	private void createTransportOrder(Session session, String from, String to) {
+		LoadUnit loadUnit = getLoadUnit(session);
+
+		LocationRepository locationRepository = new LocationRepository(session);
+
+		Optional<Location> fromLocation = locationRepository.findByName(from);
+		Optional<Location> toLocation = locationRepository.findByName(to);
+
+		if (fromLocation.isEmpty()) {
+			log.error("Location " + from + " not found.");
+			throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Location " + from + " not found.");
+		}
+
+		if (toLocation.isEmpty()) {
+			log.error("Location " + Constants.DP15 + " not found.");
+			throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Location " + to + " not found.");
+		}
+
+		TransportOrder order = new TransportOrder(fromLocation.get(), toLocation.get(), TransportOrderStatus.ACTIVE,
+				loadUnit);
+		log.info("Created new transport order for load unit {} from {} to {}", loadUnit.getBarcode(), fromLocation,
+				toLocation);
+		new TransportOrderRepository(session).save(order);
 	}
 }
