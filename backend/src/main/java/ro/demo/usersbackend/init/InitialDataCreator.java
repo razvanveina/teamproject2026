@@ -20,13 +20,13 @@ import ro.demo.usersbackend.entity.PrinterType;
 import ro.demo.usersbackend.entity.StorageLocation;
 import ro.demo.usersbackend.entity.TransitLocation;
 import ro.demo.usersbackend.entity.Workplace;
-import ro.demo.usersbackend.service.EmptyTotesStore;
 import ro.demo.usersbackend.repository.AreaRepository;
 import ro.demo.usersbackend.repository.ArticlePackagingUnitTypeRepository;
 import ro.demo.usersbackend.repository.ArticleRepository;
 import ro.demo.usersbackend.repository.DestinationToGateRepository;
 import ro.demo.usersbackend.repository.LocationRepository;
 import ro.demo.usersbackend.repository.PackagingUnitTypeRepository;
+import ro.demo.usersbackend.service.EmptyTotesStore;
 
 @Component
 public class InitialDataCreator implements CommandLineRunner {
@@ -67,7 +67,8 @@ public class InitialDataCreator implements CommandLineRunner {
 		createWorkplace(session, "shipping", "TIMW0357.wamas.com");
 	}
 
-	// doar daca nu exista deja (numele si ip-ul sunt unice), ca InitialDataCreator sa poata rula de mai multe ori
+	// doar daca nu exista deja (numele si ip-ul sunt unice), ca InitialDataCreator
+	// sa poata rula de mai multe ori
 	private void createWorkplace(Session session, String name, String ip) {
 		long existing = session.createNamedQuery(Workplace.COUNT_BY_NAME_OR_IP, Long.class).setParameter("name", name)
 				.setParameter("ip", ip).getSingleResult();
@@ -169,7 +170,6 @@ public class InitialDataCreator implements CommandLineRunner {
 
 	private void createTransitLocations(Session session) {
 		createTransitLocation(session, Constants.IN, null);
-		createTransitLocation(session, Constants.OUT, null);
 		createTransitLocation(session, Constants.DECANTING, null);
 		createTransitLocation(session, Constants.PICKING, null);
 		createTransitLocation(session, Constants.CONVEYOR, null);

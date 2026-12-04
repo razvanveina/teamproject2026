@@ -17,7 +17,6 @@ public final class Constants {
 	public static final String IN = "IN";
 	public static final String OUT1 = "OUT1";
 	public static final String OUT2 = "OUT2";
-	public static final String OUT = OUT1; // shipping-ul de acum lucreaza cu OUT1; OUT2 se leaga mai tarziu
 	public static final List<String> OUT_POINTS = List.of(OUT1, OUT2);
 	public static final String DECANTING = "DECANTING";
 	public static final String CONVEYOR = "CONVEYOR";

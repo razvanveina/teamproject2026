@@ -99,7 +99,7 @@ public class SimpleInitialDataCreator {
 
 	private void createTransitLocations() {
 		createTransitLocation(Constants.IN);
-		createTransitLocation(Constants.OUT);
+		// createTransitLocation(Constants.OUT);
 
 		for (int gate = 1; gate <= 10; gate++) {
 			createTransitLocation(String.format(Constants.GATE_NAME, gate));

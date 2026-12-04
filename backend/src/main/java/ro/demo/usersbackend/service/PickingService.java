@@ -415,14 +415,14 @@ public class PickingService {
 						throw new ResponseStatusException(HttpStatus.BAD_REQUEST, open + " lines are not finished yet");
 					}
 
-					Location out = new LocationRepository(session).findByName(Constants.OUT)
+					Location out = new LocationRepository(session).findByName(Constants.OUT1)
 							.orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST,
-									"Cannot find location " + Constants.OUT));
+									"Cannot find location " + Constants.OUT1));
 					transportOrderService.createTransportOrder(session, findBox(session, boxBarcode), out);
 
 					findOrder(session, orderId).setStatus(RetrievalOrderStatus.PICKED);
-					log.info("Picking: box {} closed, transport order to {}", boxBarcode, Constants.OUT);
-					setReturnValue("Box " + boxBarcode + " goes to " + Constants.OUT);
+					log.info("Picking: box {} closed, transport order to {}", boxBarcode, Constants.OUT1);
+					setReturnValue("Box " + boxBarcode + " goes to " + Constants.OUT1);
 				}
 			}.run();
 		} catch (RuntimeException e) {

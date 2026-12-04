@@ -567,7 +567,7 @@ public class LoadUnitService {
 					}
 				} else {
 					log.info("Shipping: carton {} of order {} waits at {} for the other boxes", labelCarton,
-							order.getOrderId(), Constants.OUT);
+							order.getOrderId(), loadUnit.getLocation().getName());
 				}
 
 				if (loadUnit.getType() == LoadUnitType.TOTE) {
