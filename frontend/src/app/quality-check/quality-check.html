@@ -2,24 +2,23 @@
     <div class="top">
         @if (tote(); as currentTote) {
         <div class="tote present">
-            <h3>Tote at QC</h3>
             <p class="barcode">{{ currentTote.barcode }}</p>
             <table>
                 <thead>
                     <tr>
-                        <th>Article</th>
-                        <th>Barcode</th>
+                        <th>Stock item</th>
                         <th>Quantity</th>
-                        <th>Order</th>
+                        <th>Packaging type</th>
+                        <th>Retrieval order</th>
                     </tr>
                 </thead>
                 <tbody>
-                    @for (item of currentTote.items; track $index) {
+                    @for (stockItem of currentTote.stockItems; track stockItem.stockItemId) {
                     <tr>
-                        <td>{{ item.article }}</td>
-                        <td>{{ item.packaging }}</td>
-                        <td>{{ amountText(item) }}</td>
-                        <td>{{ item.orderId ?? 'free' }}</td>
+                        <td>{{ stockItem.stockItemId }}</td>
+                        <td>{{ stockItem.quantity }}</td>
+                        <td>{{ stockItem.packagingTypeId }}</td>
+                        <td>{{ stockItem.retrievalOrderId ?? '-' }}</td>
                     </tr>
                     }
                 </tbody>
@@ -29,10 +28,6 @@
         <div class="tote waiting">Waiting for a tote at QC</div>
         }
     </div>
-
-    <div class="left"></div>
-
-    <div class="right"></div>
 
     <div class="bottom">
         <button (click)="onCancel()" class="cancel">Cancel</button>

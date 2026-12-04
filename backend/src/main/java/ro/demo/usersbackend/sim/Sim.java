@@ -487,7 +487,7 @@ public class Sim {
 		Conveyor c85 = add(new Conveyor("C85", new Point(1802, 610), 2475, 700, 2475, 560, 1728, 560)); // OUT1 -> IP12
 																										// (sus, prin
 																										// dreptul QC)
-		Conveyor c74 = add(new Conveyor("C74", new Point(1840, 640), 1900, 700, 1900, 584)); // se opreste pe marginea
+		Conveyor c74 = add(new Conveyor("C74", new Point(1840, 640), 1900, 700, 1900, 585)); // se opreste pe marginea
 																								// lui C85
 
 		InfoPoint ip1 = add(new InfoPoint(Constants.IP1, 560, 300, true));

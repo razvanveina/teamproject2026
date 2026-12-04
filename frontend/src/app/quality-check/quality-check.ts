@@ -1,6 +1,6 @@
 import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { LogService } from '../services/log';
-import { QualityCheckApi } from '../services/quality-check';
+import { QualityCheckApi, QualityCheckTote } from '../services/quality-check-service';
 
 interface MissingItem {
   item: string;
@@ -18,7 +18,7 @@ export class QualityCheck implements OnInit, OnDestroy {
   private readonly log = inject(LogService);
   private toteChecker: any;
 
-  tote = signal<any>(null);
+  tote = signal<QualityCheckTote | null>(null);
   isMissingItemsOpen = signal(false);
   missingItems = signal<MissingItem[]>([]);
 
@@ -33,15 +33,8 @@ export class QualityCheck implements OnInit, OnDestroy {
 
   refreshTote(): void {
     this.api.getToteAtQualityCheck().subscribe({
-      next: (tote: any) => this.tote.set(tote),
+      next: tote => this.tote.set(tote),
     });
-  }
-
-  amountText(item: any): string {
-    if (item.piecesPerBox === 1) {
-      return item.quantity + ' pieces';
-    }
-    return item.quantity + ' box(es) of ' + item.piecesPerBox;
   }
 
   onCancel(): void {

@@ -86,6 +86,7 @@ public class SimWindow extends JPanel {
 	private final Map<String, Shape> conveyorShapes = new HashMap<>();
 	private final Map<String, Shape> pointShapes = new HashMap<>();
 	private AffineTransform drawingTransform = new AffineTransform();
+	private Rectangle layoutBounds;
 	private Conveyor draggedConveyor;
 	private int draggedAnchorIndex;
 	private Point dragStart;
@@ -587,7 +588,36 @@ public class SimWindow extends JPanel {
 		zoom = 1;
 		panX = 0;
 		panY = 0;
+		layoutBounds = null;
 		repaint();
+	}
+
+	private Rectangle findLayoutBounds() {
+		Rectangle bounds = null;
+		for (Entity entity : sim.getEntities()) {
+			List<Point> entityPoints = new ArrayList<>();
+			if (entity instanceof Conveyor conveyor) {
+				int[] path = conveyor.layout().path();
+				for (int coordinateIndex = 0; coordinateIndex + 1 < path.length; coordinateIndex += 2) {
+					entityPoints.add(new Point(path[coordinateIndex], path[coordinateIndex + 1]));
+				}
+			} else if (entity instanceof ServerPoint serverPoint) {
+				PointLayout pointLayout = serverPoint.layout();
+				entityPoints.add(new Point(pointLayout.x(), pointLayout.y()));
+			}
+			for (Point entityPoint : entityPoints) {
+				if (bounds == null) {
+					bounds = new Rectangle(entityPoint);
+				} else {
+					bounds.add(entityPoint);
+				}
+			}
+		}
+		if (bounds == null) {
+			return new Rectangle(0, TOP, DESIGN_W, DESIGN_H);
+		}
+		bounds.grow(Constants.SIM_LAYOUT_MARGIN, Constants.SIM_LAYOUT_MARGIN);
+		return bounds;
 	}
 
 	@Override
@@ -597,13 +627,17 @@ public class SimWindow extends JPanel {
 		g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 		g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
 		g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
-		double f = Math.min(getWidth() / (double) DESIGN_W, getHeight() / (double) DESIGN_H);
+		if (layoutBounds == null) {
+			layoutBounds = findLayoutBounds();
+		}
+		int drawingAreaHeight = getHeight() - Constants.SIM_BUTTON_BAR_HEIGHT;
+		double f = Math.min(getWidth() / (double) layoutBounds.width, drawingAreaHeight / (double) layoutBounds.height);
 		AffineTransform screenToDrawing = new AffineTransform();
 		screenToDrawing.translate(panX, panY);
 		screenToDrawing.scale(zoom, zoom);
-		screenToDrawing.translate((getWidth() - DESIGN_W * f) / 2, 0);
+		screenToDrawing.translate((getWidth() - layoutBounds.width * f) / 2, Constants.SIM_BUTTON_BAR_HEIGHT);
 		screenToDrawing.scale(f, f);
-		screenToDrawing.translate(0, -TOP);
+		screenToDrawing.translate(-layoutBounds.x, -layoutBounds.y);
 		drawingTransform = screenToDrawing;
 		g.transform(drawingTransform);
 
