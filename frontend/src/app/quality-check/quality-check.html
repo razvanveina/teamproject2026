@@ -1,5 +1,34 @@
 <div class="container">
-    <div class="top"></div>
+    <div class="top">
+        @if (tote(); as currentTote) {
+        <div class="tote present">
+            <h3>Tote at QC</h3>
+            <p class="barcode">{{ currentTote.barcode }}</p>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Article</th>
+                        <th>Barcode</th>
+                        <th>Quantity</th>
+                        <th>Order</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @for (item of currentTote.items; track $index) {
+                    <tr>
+                        <td>{{ item.article }}</td>
+                        <td>{{ item.packaging }}</td>
+                        <td>{{ amountText(item) }}</td>
+                        <td>{{ item.orderId ?? 'free' }}</td>
+                    </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        } @else {
+        <div class="tote waiting">Waiting for a tote at QC</div>
+        }
+    </div>
 
     <div class="left"></div>
 
@@ -7,7 +36,34 @@
 
     <div class="bottom">
         <button (click)="onCancel()" class="cancel">Cancel</button>
-        <button (click)="onQcPassed()" class="qc-passed-button">QC Passed</button>
-        <button (click)="onMissingItems()" class="missing-items-button">Missing Items</button>
+        <button (click)="onQcPassed()" class="qc-passed-button" [disabled]="tote() === null">QC Passed</button>
+        <button (click)="onMissingItems()" class="missing-items-button" [disabled]="tote() === null">Missing Items</button>
     </div>
 </div>
+
+@if (isMissingItemsOpen()) {
+<div class="backdrop" (click)="closeMissingItems()">
+    <div class="popup" (click)="$event.stopPropagation()">
+        <div class="popup-header">
+            <h3>Missing items</h3>
+            <button (click)="closeMissingItems()" class="close">&times;</button>
+        </div>
+
+        @for (missingItem of missingItems(); track $index; let index = $index) {
+        <div class="missing-item-row">
+            <input class="missing-item-field item-field" placeholder="Item" [value]="missingItem.item"
+                (input)="updateMissingItem(index, 'item', $any($event.target).value)" />
+            <input class="missing-item-field quantity-field" type="number" min="1" placeholder="Qty"
+                [value]="missingItem.quantity"
+                (input)="updateMissingItem(index, 'quantity', $any($event.target).value)" />
+            <button (click)="removeMissingItem(index)" class="remove-item" [disabled]="missingItems().length === 1"
+                title="Remove">&times;</button>
+        </div>
+        }
+
+        <button (click)="addMissingItem()" class="add-item">+ Add item</button>
+        <button (click)="reportMissingItems()" class="report" [disabled]="!canReportMissingItems()">Report missing
+            items</button>
+    </div>
+</div>
+}
