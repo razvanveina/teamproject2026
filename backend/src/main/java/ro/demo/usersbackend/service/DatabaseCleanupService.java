@@ -19,6 +19,13 @@ public class DatabaseCleanupService {
 				session.createNamedMutationQuery(Queries.CLEAN_WORKING_DATA).executeUpdate();
 			}
 		}.run();
+		// Empty Totes Zone porneste plina, ca simulatorul sa aiba tote-uri goale fara sa le adaugam de mana
+		new WithSessionAndTransaction<Void>() {
+			@Override
+			protected void executeBusinessLogic(Session session) {
+				EmptyTotesStore.fill(session);
+			}
+		}.run();
 		log.info("Database cleanup: working data removed, sequences and ids start from 1");
 	}
 }

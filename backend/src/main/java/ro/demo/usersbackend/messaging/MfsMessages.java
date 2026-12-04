@@ -17,6 +17,8 @@ public final class MfsMessages {
 	public static final String FRONTEND_RESPONSE_QUEUE = "MFS_RESPONSE_FRONTEND";
 	// server -> simulator, doar pentru intrarea de la decanting (TPS2)
 	public static final String DECANTING_REQUEST_QUEUE = "MFS_REQUEST_DECANTING";
+	// server -> simulator, doar pentru intrarea din Empty Totes Zone (TPS3)
+	public static final String EMPTY_TOTES_REQUEST_QUEUE = "MFS_REQUEST_EMPTY_TOTES";
 	// simulator -> server, butonul Setup; raspunsul vine pe coada temporara din
 	// JMSReplyTo
 	public static final String SETUP_REQUEST_QUEUE = "MFS_SETUP_REQUEST";

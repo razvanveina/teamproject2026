@@ -20,6 +20,7 @@ import ro.demo.usersbackend.entity.PrinterType;
 import ro.demo.usersbackend.entity.StorageLocation;
 import ro.demo.usersbackend.entity.TransitLocation;
 import ro.demo.usersbackend.entity.Workplace;
+import ro.demo.usersbackend.service.EmptyTotesStore;
 import ro.demo.usersbackend.repository.AreaRepository;
 import ro.demo.usersbackend.repository.ArticlePackagingUnitTypeRepository;
 import ro.demo.usersbackend.repository.ArticleRepository;
@@ -46,6 +47,8 @@ public class InitialDataCreator implements CommandLineRunner {
 				}
 				createSimulatorData(session);
 				createTransitLocationIfMissing(session, Constants.EMPTY_TOTES, null);
+				session.flush();
+				EmptyTotesStore.fill(session); // tote-urile goale din Empty Totes Zone
 				createDestinations(session);
 				createDestinationGates(session);
 				createArticles(session);

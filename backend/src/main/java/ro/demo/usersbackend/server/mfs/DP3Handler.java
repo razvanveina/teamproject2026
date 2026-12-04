@@ -16,7 +16,9 @@ public class DP3Handler extends DecisionPointHandler {
 	@Override
 	protected int decide(String loadUnit, String target) {
 		if (target != null) {
-			return Constants.PTTT_POINTS.contains(target) ? 1 : 0;
+			// spre bucla de jos (C11 -> EMPTY): tote-urile spre un PTTT si cele trimise spre EMPTY (ex. scoase din
+			// EMPTY_TOTES), altfel un tote cu TO spre EMPTY s-ar invarti la nesfarsit pe bucla de sus
+			return Constants.PTTT_POINTS.contains(target) || Constants.EMPTY.equals(target) ? 1 : 0;
 		}
 
 		long stockItems = new WithSessionAndTransaction<Long>() {

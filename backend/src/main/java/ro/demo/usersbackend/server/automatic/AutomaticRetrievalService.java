@@ -38,6 +38,7 @@ import ro.demo.usersbackend.repository.TransportOrderRepository;
 import ro.demo.usersbackend.server.mfs.LUCHandler;
 import ro.demo.usersbackend.server.mfs.TelegramHandling;
 import ro.demo.usersbackend.server.process.AbstractProcess;
+import ro.demo.usersbackend.service.EmptyTotesStore;
 
 public class AutomaticRetrievalService extends AbstractProcess {
 	private static final Logger log = LogManager.getLogger(AutomaticRetrievalService.class);
@@ -58,11 +59,22 @@ public class AutomaticRetrievalService extends AbstractProcess {
 	protected void doAction() {
 		try {
 			createTransportOrders();
+			refillEmptyTotes();
 			sendRequests();
 			receiveReplies();
 		} catch (Exception e) {
 			log.error("Automatic retrieval: {}", e.toString());
 		}
+	}
+
+	// prea putine tote-uri goale pe banda: TO-uri NEW din EMPTY_TOTES spre EMPTY, trimise apoi de sendRequests
+	private void refillEmptyTotes() {
+		new WithSessionAndTransaction<Void>() {
+			@Override
+			protected void executeBusinessLogic(Session session) {
+				EmptyTotesStore.sendToConveyor(session);
+			}
+		}.run();
 	}
 
 	// ACK_GET confirma ca TPS1 a luat tote-ul, restul telegramelor (ARRIVED) merg
@@ -120,7 +132,7 @@ public class AutomaticRetrievalService extends AbstractProcess {
 			protected void executeBusinessLogic(Session session) {
 				setReturnValue(session.createNamedQuery(TransportOrder.FIND_IDS_TO_SEND_TO_CONVEYOR, Long.class)
 						.setParameter("status", TransportOrderStatus.NEW)
-						.setParameterList("stations", List.of(Constants.DP10))
+						.setParameterList("stations", List.of(Constants.DP10, Constants.EMPTY))
 						.setParameter("decanting", Constants.DECANTING).setParameter("tote", LoadUnitType.TOTE)
 						.getResultList());
 			}
@@ -141,10 +153,12 @@ public class AutomaticRetrievalService extends AbstractProcess {
 					}
 				}.run();
 
-				// de la decanting tote-ul intra pe banda prin TPS2, restul prin TPS1
+				// de la decanting tote-ul intra pe banda prin TPS2, din EMPTY_TOTES prin TPS3, restul prin TPS1
 				String queueName = MfsMessages.REQUEST_QUEUE;
 				if (Constants.DECANTING.equals(message.location())) {
 					queueName = MfsMessages.DECANTING_REQUEST_QUEUE;
+				} else if (Constants.EMPTY_TOTES.equals(message.location())) {
+					queueName = MfsMessages.EMPTY_TOTES_REQUEST_QUEUE;
 				}
 				context.createProducer().send(context.createQueue(queueName), MfsMessages.toJson(message));
 				log.info("SERVER -> SIM [{}] {}", queueName, MfsMessages.toJson(message));

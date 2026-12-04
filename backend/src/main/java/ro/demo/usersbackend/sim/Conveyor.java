@@ -7,7 +7,9 @@ import java.awt.Graphics2D;
 import java.awt.Point;
 import java.awt.Rectangle;
 import java.awt.Shape;
+import java.awt.geom.Line2D;
 import java.awt.geom.Path2D;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedList;
 import java.util.List;
@@ -58,8 +60,9 @@ public class Conveyor extends Entity {
 	private boolean isEdited;
 	private Shape shape;
 	// private Shape anchor;
-	private Entity sideSource;
-	private Point sideJoin;
+	// benzile care intra lateral pe banda asta si punctul unde intra fiecare (ex. C86 si C88 pe C13)
+	private final List<Entity> sideSources = new ArrayList<>();
+	private final List<Point> sideJoins = new ArrayList<>();
 	private boolean endsOnBelt;
 
 	public Conveyor(String name, Point labelPositon, int... xy) {
@@ -210,18 +213,21 @@ public class Conveyor extends Entity {
 	}
 
 	public void joinFromSide(Conveyor source, int x, int y) {
-		sideSource = source;
-		sideJoin = new Point(x, y);
+		sideSources.add(source);
+		sideJoins.add(new Point(x, y));
 		source.endsOnBelt = true;
+	}
+
+	private void pullFromSide() {
+		for (int i = 0; i < sideSources.size(); i++) {
+			pullFromSide(sideSources.get(i), sideJoins.get(i));
+		}
 	}
 
 	// tote-ul de la capatul benzii laterale intra in slotul cel mai apropiat de
 	// punctul
 	// de intalnire, cand slotul e liber
-	private void pullFromSide() {
-		if (sideSource == null) {
-			return;
-		}
+	private void pullFromSide(Entity sideSource, Point sideJoin) {
 		int slot;
 		synchronized (this) {
 			slot = slotNearest(sideJoin);
@@ -334,6 +340,21 @@ public class Conveyor extends Entity {
 		g.setColor(Color.WHITE);
 		g.setStroke(new BasicStroke(SimWindow.CONV - 5, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER));
 		g.draw(toPath(pathCoordonates));
+
+		// intrarile laterale: interiorul benzii laterale continua peste peretele benzii asteia (care se deseneaza
+		// dupa ea), altfel banda laterala pare inchisa la capat
+		for (int i = 0; i < sideSources.size(); i++) {
+			if (sideSources.get(i) instanceof Conveyor side) {
+				int[] xy = side.pathCoordonates;
+				int n = xy.length;
+				double dx = xy[n - 4] - xy[n - 2];
+				double dy = xy[n - 3] - xy[n - 1];
+				double segmentLength = Math.hypot(dx, dy);
+				double startX = xy[n - 2] + dx / segmentLength * 6;
+				double startY = xy[n - 1] + dy / segmentLength * 6;
+				g.draw(new Line2D.Double(startX, startY, sideJoins.get(i).x, sideJoins.get(i).y));
+			}
+		}
 
 		g.setColor(Color.GRAY);
 		g.setStroke(new BasicStroke(1.75f));

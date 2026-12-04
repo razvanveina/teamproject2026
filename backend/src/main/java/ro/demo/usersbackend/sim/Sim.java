@@ -427,7 +427,8 @@ public class Sim {
 		Conveyor c10 = add(new Conveyor("C10", new Point(172, 524), 120, 560, 240, 560));
 		Conveyor c11 = add(new Conveyor("C11", new Point(58, 730), 120, 560, 120, 900));
 		Conveyor c12 = add(new Conveyor("C12", new Point(172, 945), 120, 900, 240, 900));
-		Conveyor c87 = add(new Conveyor("C87", new Point(92, 1060), 120, 900, 50, 900, 50, 1100)); // EMPTY -> EMPTY_TOTES
+		Conveyor c87 = add(new Conveyor("C87", new Point(-82, 1060), 120, 900, -120, 900, -120, 1200, 20, 1200)); // EMPTY -> EMPTY_TOTES
+		Conveyor c88 = add(new Conveyor("C88", new Point(158, 1100), 120, 1200, 120, 1025)); // TPS3 -> intra pe C13, sub EMPTY
 		Conveyor c14 = add(new Conveyor("C14", new Point(1800, 262), 1900, 300, 1728, 300));
 		Conveyor c15 = add(new Conveyor("C15", new Point(1250, 345), 1728, 300, 768, 300));
 
@@ -546,7 +547,10 @@ public class Sim {
 
 		// EMPTY: 0 = C12 pe bucla de jos (default), 1 = C87 spre EMPTY_TOTES (prea multe tote-uri goale pe banda)
 		DecisionPoint e = add(new DecisionPoint(Constants.EMPTY, 120, 900));
-		TargetTransportPoint emptyTotes = add(new TargetTransportPoint(Constants.EMPTY_TOTES, 50, 1100, true));
+		TargetTransportPoint emptyTotes = add(new TargetTransportPoint(Constants.EMPTY_TOTES, 20, 1200, true));
+		// de aici serverul scoate tote-uri goale pe banda cand sunt prea putine (GET pe coada lui TPS3)
+		SourceTransportPoint tps3 = add(
+				new SourceTransportPoint(Constants.TPS3, MfsMessages.EMPTY_TOTES_REQUEST_QUEUE, 120, 1200, true));
 
 		DecisionPoint dp1 = add(new DecisionPoint(Constants.DP1, 560, 560));
 		DecisionPoint dp2 = add(new DecisionPoint(Constants.DP2, 768, 300, true));
@@ -660,6 +664,7 @@ public class Sim {
 		c12.getSource().add(e);
 		c87.getSource().add(e);
 		emptyTotes.getSource().add(c87);
+		c88.getSource().add(tps3);
 
 		dp11.getSource().add(c12);
 		zone(dp11, c60, pttt1, c61, c62, ip11);
@@ -785,6 +790,7 @@ public class Sim {
 		c85.joinFromSide(c74, 1900, 560); // C74 (de la QC) intra lateral pe C85, fara IP9
 		c86.getSource().add(out2);
 		c13.joinFromSide(c86, 1728, 1000);
+		c13.joinFromSide(c88, 120, 1000); // tote-urile goale din EMPTY_TOTES intra pe C13, apoi in EMPTY
 
 		// IP14 -> C84 spre gate-uri; C79/C80 (de la OUT1/OUT2) raman pentru cartoane,
 		// cand le cream la OUT

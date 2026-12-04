@@ -44,6 +44,8 @@ import jakarta.persistence.ManyToOne;
 				query = "select count(o) from TransportOrder o where o.loadUnit.barcode = :barcode"),
 		@NamedQuery(name = TransportOrder.COUNT_OPEN_BY_TARGET_NAME, //
 				query = "select count(t) from TransportOrder t where t.target.name = :target and t.status in :open"),
+		@NamedQuery(name = TransportOrder.COUNT_OPEN_BY_SOURCE_NAME, //
+				query = "select count(t) from TransportOrder t where t.source.name = :source and t.status in :open"),
 		@NamedQuery(name = TransportOrder.FIND_IDS_TO_SEND_TO_CONVEYOR, //
 				query = "select t.id from TransportOrder t where t.status = :status and (t.target.name in :stations or (t.source.name = :decanting and t.loadUnit.type = :tote)) order by t.id") //
 })
@@ -58,6 +60,7 @@ public class TransportOrder {
 	public static final String FIND_ACTIVE_TARGET_NAME = "TransportOrder.findActiveTargetName";
 	public static final String COUNT_IN_LANE_TO_TARGET = "TransportOrder.countInLaneToTarget";
 	public static final String COUNT_OPEN_BY_TARGET_NAME = "TransportOrder.countOpenByTargetName";
+	public static final String COUNT_OPEN_BY_SOURCE_NAME = "TransportOrder.countOpenBySourceName";
 	public static final String COUNT_BY_LOAD_UNIT_BARCODE = "TransportOrder.countOpenByLoadUnitBarcode";
 	public static final String FIND_IDS_TO_SEND_TO_CONVEYOR = "TransportOrder.findIdsToSendToConveyor";
 	public static final String COUNT_ACTIVE_BY_TARGET = "TransportOrder.countActiveByTarget";

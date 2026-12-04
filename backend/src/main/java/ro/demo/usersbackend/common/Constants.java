@@ -72,6 +72,7 @@ public final class Constants {
 
 	public static final String TPS1 = "TPS1";
 	public static final String TPS2 = "TPS2"; // intrarea pe banda de la decanting
+	public static final String TPS3 = "TPS3"; // intrarea pe banda din Empty Totes Zone (tote-uri goale)
 	public static final String TPT1 = "TPT1";
 
 	public static final String EMPTY = "EMPTY";
@@ -107,9 +108,9 @@ public final class Constants {
 	public static final List<String> PTTS_POINTS = List.of(PTTS1, PTTS2, PTTS3, PTTS4, PTTS5);
 	public static final List<String> PTTT_POINTS = List.of(PTTT1, PTTT2, PTTT3, PTTT4, PTTT5);
 
-	public static final List<String> CONVEYOR_POINTS = List.of(TPS1, TPS2, TPT1, IP1, IP2, IP3, IP4, IP5, IP6, IP7, IP8,
-			IP10, IP11, IP12, IP13, IP14, IP15, IP16, IP17, IP18, IP19, IP20, IP21, DP1, DP2, DP3, DP4, DP5, DP6, DP7,
-			DP8, DP9, DP10, DP11, DP12, DP13, DP14, DP15, DP16, DP17, DP18, DP19, DP20, DP21, EMPTY, PTTS1, PTTS2,
+	public static final List<String> CONVEYOR_POINTS = List.of(TPS1, TPS2, TPS3, TPT1, IP1, IP2, IP3, IP4, IP5, IP6, IP7,
+			IP8, IP10, IP11, IP12, IP13, IP14, IP15, IP16, IP17, IP18, IP19, IP20, IP21, DP1, DP2, DP3, DP4, DP5, DP6,
+			DP7, DP8, DP9, DP10, DP11, DP12, DP13, DP14, DP15, DP16, DP17, DP18, DP19, DP20, DP21, EMPTY, PTTS1, PTTS2,
 			PTTS3, PTTT1, PTTT2, PTTT3, PTTS4, PTTS5, PTTT4, PTTT5, QC, GP1, GP2, GP3, GP4, GP5, GP6, GP7, GP8, GP9,
 			GP10);
 	public static final List<String> PICKING_AREA_LOCATIONS = List.of(TPS1, TPS2, TPT1, IP3, DP2, IP1, DP3, DP1, PTTS1,
@@ -118,6 +119,10 @@ public final class Constants {
 	public static final int PTTT_LANE_SLOTS = 3;
 	// peste atatea tote-uri goale pe banda, EMPTY le trimite pe C87 in EMPTY_TOTES (5 zone x 4 locuri in fata PTTT)
 	public static final int MAX_EMPTY_TOTES_ON_CONVEYOR = 20;
+	// sub atatea tote-uri goale pe banda, serverul scoate tote-uri goale din EMPTY_TOTES prin TPS3
+	public static final int MIN_EMPTY_TOTES_ON_CONVEYOR = 15;
+	// cate tote-uri goale sunt in EMPTY_TOTES dupa InitialDataCreator / Clean database
+	public static final int EMPTY_TOTES_AT_START = 25;
 	public static final int PTTS_LANE_SLOTS = 3;
 
 	// location names
