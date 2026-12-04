@@ -5,7 +5,6 @@ import java.util.List;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.springframework.http.HttpStatus;
-import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -21,7 +20,6 @@ import ro.demo.usersbackend.service.UserService;
 
 @RestController
 @RequestMapping("/api/users")
-@CrossOrigin(originPatterns = "http://*:4200")
 public class UserController {
 	private static final Logger log = LogManager.getLogger(UserController.class);
 

@@ -7,7 +7,6 @@ import org.apache.logging.log4j.Logger;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
-import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -24,7 +23,6 @@ import ro.demo.usersbackend.service.TransportOrderService;
 
 @RestController
 @RequestMapping("/api/transport-orders")
-@CrossOrigin(originPatterns = "http://*:4200")
 public class TransportOrderController {
 	private static final Logger log = LogManager.getLogger(TransportOrderController.class);
 

@@ -5,7 +5,6 @@ import java.util.Map;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -20,7 +19,6 @@ import ro.demo.usersbackend.service.DecantingService;
 
 @RestController
 @RequestMapping("/api/decanting")
-@CrossOrigin(originPatterns = "http://*:4200")
 public class DecantingController {
 	private static final Logger log = LogManager.getLogger(DecantingController.class);
 	private final DecantingService decantingService;

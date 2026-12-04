@@ -83,6 +83,10 @@ public class SecurityConfig {
 	@Bean
 	CorsConfigurationSource corsConfigurationSource() {
 		CorsConfiguration config = new CorsConfiguration();
+		// CORS pentru tot backend-ul (nu mai punem @CrossOrigin pe controllere):
+		// orice pc din retea care deschide aplicatia web de pe portul 4200 (vezi
+		// api.config.ts),
+		// ca sa mearga cand un singur om hosteaza pentru toata echipa
 		config.setAllowedOriginPatterns(List.of("http://*:4200"));
 		config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE"));
 		config.setAllowedHeaders(List.of("Authorization", "Content-Type"));
