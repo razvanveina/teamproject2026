@@ -55,14 +55,24 @@ public abstract class DecisionPointHandler extends PointHandler {
 			return;
 		}
 
-		if (target == null && hasStock(arrived.loadUnit())) {
+		// DP2 isi decide singur drumul pentru un tote fara TO (rezervat -> bucla, liber -> TPT1), nu il tine
+		if (target == null && !Constants.DP2.equals(point) && hasStock(arrived.loadUnit())) {
 			sendReply(Constants.HOLD);
 			log.error("{}: load unit {} has stock but no active transport order, held at {}", point, arrived.loadUnit(),
 					point);
 			return;
 		}
 
-		int decision = decide(arrived.loadUnit(), target);
+		// la o eroare in decide (ex. lipseste o locatie in baza) raspundem Hold, altfel simulatorul nu primeste
+		// nimic si intreaba la nesfarsit; in log se vede exact ce DP, ce tote si ce eroare
+		int decision;
+		try {
+			decision = decide(arrived.loadUnit(), target);
+		} catch (RuntimeException e) {
+			sendReply(Constants.HOLD);
+			log.error("{}: decision for load unit {} failed, held: {}", point, arrived.loadUnit(), e.toString());
+			return;
+		}
 		String reply = decision == WAIT ? Constants.HOLD : String.valueOf(decision);
 
 		sendReply(reply);
@@ -94,6 +104,19 @@ public abstract class DecisionPointHandler extends PointHandler {
 						.setParameter("barcode", barcode).getSingleResult() > 0);
 			}
 		}.run();
+	}
+
+	// un tote are un singur drum: inainte de un TO nou, TO-urile lui inca active (ex. ramase dupa ce s-au schimbat
+	// zonele) trec pe FINISHED, altfel deciziile DP-urilor le numara ca tote-uri pe drum
+	protected void finishOpenOrders(Session session, LoadUnit loadUnit) {
+		for (TransportOrder order : session
+				.createNamedQuery(TransportOrder.FIND_ACTIVE_BY_LOAD_UNIT, TransportOrder.class)
+				.setParameter("loadUnit", loadUnit).setParameter("status", TransportOrderStatus.ACTIVE)
+				.getResultList()) {
+			order.setStatus(TransportOrderStatus.FINISHED);
+			log.warn("{}: old transport order {} of load unit {} to {} finished", point, order.getId(),
+					loadUnit.getBarcode(), order.getTarget().getName());
+		}
 	}
 
 	private String activeTarget(String loadUnit) {
@@ -141,6 +164,7 @@ public abstract class DecisionPointHandler extends PointHandler {
 						.setParameter("barcode", loadUnit).getSingleResult();
 				Location zone = session.createNamedQuery(Location.BY_NAME, Location.class).setParameter("name", pttt)
 						.getSingleResult();
+				finishOpenOrders(session, tote);
 				session.persist(new TransportOrder(tote.getLocation(), zone, TransportOrderStatus.ACTIVE, tote));
 				setReturnValue(0);
 			}
@@ -249,6 +273,7 @@ public abstract class DecisionPointHandler extends PointHandler {
 
 				Location here = locationRepository.findByName(point).get();
 				Location nextTarget = locationRepository.findByName(nextTargetName).get();
+				finishOpenOrders(session, loadUnit);
 				session.persist(new TransportOrder(here, nextTarget, TransportOrderStatus.ACTIVE, loadUnit));
 				log.info("{}: load unit {} gets a transport order to {}", point, loadUnitBarcode, nextTargetName);
 				setReturnValue(isEnteringOwnStation ? 0 : 1);

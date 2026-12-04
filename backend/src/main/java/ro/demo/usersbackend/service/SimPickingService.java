@@ -78,10 +78,28 @@ public class SimPickingService {
 		if (totes.isEmpty()) {
 			return null;
 		}
-		if (totes.size() > 1) {
-			log.warn("Sim picking: {} totes on {}, showing {}", totes.size(), point, totes.get(0).getBarcode());
+		// tote-ul confirmat ramane pe punct in baza pana ajunge la urmatorul punct; aratam tote-ul care nu pleaca
+		for (LoadUnit tote : totes) {
+			if (!isLeaving(session, tote, point)) {
+				return tote;
+			}
 		}
+		log.warn("Sim picking: all {} totes on {} are leaving, showing {}", totes.size(), point,
+				totes.get(0).getBarcode());
 		return totes.get(0);
+	}
+
+	// are un TO activ care pleaca chiar din punctul asta (facut la Confirm)
+	private boolean isLeaving(Session session, LoadUnit tote, String point) {
+		for (TransportOrder order : session
+				.createNamedQuery(TransportOrder.FIND_ACTIVE_BY_LOAD_UNIT, TransportOrder.class)
+				.setParameter("loadUnit", tote).setParameter("status", TransportOrderStatus.ACTIVE)
+				.getResultList()) {
+			if (point.equals(order.getSource().getName())) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	// tote-ul cu tot ce e in el, pentru ecran
@@ -282,14 +300,9 @@ public class SimPickingService {
 	// doar un TO care pleaca chiar din statia asta (facut la Confirm); un TO ramas activ spre alta statie
 	// (ex. dupa ce s-au schimbat zonele) nu inseamna ca tote-ul pleaca
 	private void checkNotLeaving(Session session, LoadUnit source, String ptts) {
-		for (TransportOrder order : session
-				.createNamedQuery(TransportOrder.FIND_ACTIVE_BY_LOAD_UNIT, TransportOrder.class)
-				.setParameter("loadUnit", source).setParameter("status", TransportOrderStatus.ACTIVE)
-				.getResultList()) {
-			if (ptts.equals(order.getSource().getName())) {
-				throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-						"Tote " + source.getBarcode() + " is already leaving, wait for the next tote");
-			}
+		if (isLeaving(session, source, ptts)) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+					"Tote " + source.getBarcode() + " is already leaving, wait for the next tote");
 		}
 	}
 

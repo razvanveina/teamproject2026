@@ -64,6 +64,7 @@ public class DP2Handler extends DecisionPointHandler {
 					target = nextPoint;
 					setReturnValue(1);
 				}
+				finishOpenOrders(session, loadUnit);
 				new TransportOrderRepository(session)
 						.save(new TransportOrder(dp, target, TransportOrderStatus.ACTIVE, loadUnit));
 			}
