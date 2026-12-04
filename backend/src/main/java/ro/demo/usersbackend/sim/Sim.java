@@ -417,7 +417,9 @@ public class Sim {
 	public void run(String[] args) {
 		Conveyor c1 = add(new Conveyor("C01", new Point(58, 440), 560, 300, 120, 300, 120, 560));
 		Conveyor c2 = add(new Conveyor("C02", new Point(654, 524), 560, 560, 768, 560));
-		Conveyor c3 = add(new Conveyor("C03", new Point(1764, 430), 1728, 560, 1728, 300));
+		Conveyor c3 = add(new Conveyor("C03", new Point(1764, 500), 1728, 560, 1728, 430)); // IP12 -> DP22
+		Conveyor c90 = add(new Conveyor("C90", new Point(1764, 365), 1728, 430, 1728, 300)); // DP22 -> IP3
+		Conveyor c89 = add(new Conveyor("C89", new Point(1814, 475), 1728, 430, 1900, 430)); // DP22 -> TPT2 (decanting)
 		Conveyor c4 = add(new Conveyor("C04", new Point(654, 345), 768, 300, 560, 300));
 		Conveyor c5 = add(new Conveyor("C05", new Point(804, 220), 768, 300, 768, 130));
 		Conveyor c6 = add(new Conveyor("C06", new Point(498, 220), 560, 130, 560, 300));
@@ -427,8 +429,8 @@ public class Sim {
 		Conveyor c10 = add(new Conveyor("C10", new Point(172, 524), 120, 560, 240, 560));
 		Conveyor c11 = add(new Conveyor("C11", new Point(58, 730), 120, 560, 120, 900));
 		Conveyor c12 = add(new Conveyor("C12", new Point(172, 945), 120, 900, 240, 900));
-		Conveyor c87 = add(new Conveyor("C87", new Point(-82, 1060), 120, 900, -120, 900, -120, 1200, 20, 1200)); // EMPTY -> EMPTY_TOTES
-		Conveyor c88 = add(new Conveyor("C88", new Point(158, 1100), 120, 1200, 120, 1025)); // TPS3 -> intra pe C13, sub EMPTY
+		Conveyor c87 = add(new Conveyor("C87", new Point(-82, 820), 120, 900, -120, 900, -120, 700)); // EMPTY -> EMPTY_TOTES
+		Conveyor c88 = add(new Conveyor("C88", new Point(0, 528), -120, 560, 120, 560)); // TPS3 -> DP3
 		Conveyor c14 = add(new Conveyor("C14", new Point(1800, 262), 1900, 300, 1728, 300));
 		Conveyor c15 = add(new Conveyor("C15", new Point(1250, 345), 1728, 300, 768, 300));
 
@@ -541,16 +543,20 @@ public class Sim {
 		InfoPoint ip10 = add(new InfoPoint(Constants.IP10, 448, 560));
 		InfoPoint ip11 = add(new InfoPoint(Constants.IP11, 448, 900, true));
 		InfoPoint ip12 = add(new InfoPoint(Constants.IP12, 1728, 560));
+		// DP22: 0 = C90 in sus spre IP3 (default), 1 = C89 spre TPT2 in Decanting Zone (deocamdata doar desenat)
+		DecisionPoint dp22 = add(new DecisionPoint(Constants.DP22, 1728, 430));
+		// TPT2: tote-ul gol sta aici cat se face decanting in el, apoi e mutat pe TPS2 si pleaca de acolo pe banda
+		StationPoint tpt2 = add(new StationPoint(Constants.TPT2, 1900, 430, true));
 		InfoPoint ip13 = add(new InfoPoint(Constants.IP13, 1408, 900, true));
 		InfoPoint ip14 = add(new InfoPoint(Constants.IP14, 2650, 800, true));
 		InfoPoint ip15 = add(new InfoPoint(Constants.IP15, 2100, 800));
 
 		// EMPTY: 0 = C12 pe bucla de jos (default), 1 = C87 spre EMPTY_TOTES (prea multe tote-uri goale pe banda)
 		DecisionPoint e = add(new DecisionPoint(Constants.EMPTY, 120, 900));
-		TargetTransportPoint emptyTotes = add(new TargetTransportPoint(Constants.EMPTY_TOTES, 20, 1200, true));
+		TargetTransportPoint emptyTotes = add(new TargetTransportPoint(Constants.EMPTY_TOTES, -120, 700, true));
 		// de aici serverul scoate tote-uri goale pe banda cand sunt prea putine (GET pe coada lui TPS3)
 		SourceTransportPoint tps3 = add(
-				new SourceTransportPoint(Constants.TPS3, MfsMessages.EMPTY_TOTES_REQUEST_QUEUE, 120, 1200, true));
+				new SourceTransportPoint(Constants.TPS3, MfsMessages.EMPTY_TOTES_REQUEST_QUEUE, -120, 560, true));
 
 		DecisionPoint dp1 = add(new DecisionPoint(Constants.DP1, 560, 560));
 		DecisionPoint dp2 = add(new DecisionPoint(Constants.DP2, 768, 300, true));
@@ -614,6 +620,7 @@ public class Sim {
 
 		c1.getSource().add(ip1);
 		dp3.getSource().add(c1);
+		dp3.getSource().add(c88); // tote-urile goale din Empty Totes Zone intra in DP3, care decide sus sau jos
 		c10.getSource().add(dp3);
 		dp10.getSource().add(c10);
 		zone(dp10, c56, ptts1, c57, c58, ip10);
@@ -639,7 +646,13 @@ public class Sim {
 
 		c3.getSource().add(ip12);
 		// IP3 pe C03: primeste de pe C03 (bucla) si de pe C14 (decanting)
-		ip3.getSource().add(c3);
+		dp22.getSource().add(c3);
+		dp22.getTarget().add(c90);
+		dp22.getTarget().add(c89);
+		c90.getSource().add(dp22);
+		c89.getSource().add(dp22);
+		tpt2.getSource().add(c89);
+		ip3.getSource().add(c90);
 		ip3.getSource().add(c14);
 		c14.getSource().add(tps2);
 		c15.getSource().add(ip3);
@@ -790,7 +803,6 @@ public class Sim {
 		c85.joinFromSide(c74, 1900, 560); // C74 (de la QC) intra lateral pe C85, fara IP9
 		c86.getSource().add(out2);
 		c13.joinFromSide(c86, 1728, 1000);
-		c13.joinFromSide(c88, 120, 1000); // tote-urile goale din EMPTY_TOTES intra pe C13, apoi in EMPTY
 
 		// IP14 -> C84 spre gate-uri; C79/C80 (de la OUT1/OUT2) raman pentru cartoane,
 		// cand le cream la OUT

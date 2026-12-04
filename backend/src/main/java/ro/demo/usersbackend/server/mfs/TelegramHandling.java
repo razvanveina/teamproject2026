@@ -31,7 +31,7 @@ public class TelegramHandling {
 			Map.entry(Constants.PTTT1, new PTTT1Handler()), Map.entry(Constants.OUT1, new OUTHandler(Constants.OUT1)),
 			Map.entry(Constants.OUT2, new OUTHandler(Constants.OUT2)),
 			Map.entry(Constants.EMPTY, new EMPTYHandler()),
-			Map.entry(Constants.EMPTY_TOTES, new EmptyTotesHandler()), Map.entry(Constants.TPS3, new TPS3Handler()),
+			Map.entry(Constants.EMPTY_TOTES, new EmptyTotesHandler()), Map.entry(Constants.TPS3, new TPS3Handler()), Map.entry(Constants.DP22, new DP22Handler()),
 			Map.entry(Constants.IP3, new IP3Handler()),
 			Map.entry(Constants.TPS2, new TPS2Handler()), Map.entry(Constants.IP4, new IP4Handler()),
 			Map.entry(Constants.IP5, new IP5Handler()), Map.entry(Constants.IP6, new IP6Handler()),

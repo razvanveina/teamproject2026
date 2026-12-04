@@ -69,10 +69,12 @@ public final class Constants {
 	public static final String DP19 = "DP19";
 	public static final String DP20 = "DP20";
 	public static final String DP21 = "DP21";
+	public static final String DP22 = "DP22"; // pe C03, spre Decanting Zone (deocamdata doar desenat, merge mereu in sus)
 
 	public static final String TPS1 = "TPS1";
 	public static final String TPS2 = "TPS2"; // intrarea pe banda de la decanting
 	public static final String TPS3 = "TPS3"; // intrarea pe banda din Empty Totes Zone (tote-uri goale)
+	public static final String TPT2 = "TPT2"; // iesirea spre decanting (deocamdata doar desenat)
 	public static final String TPT1 = "TPT1";
 
 	public static final String EMPTY = "EMPTY";
@@ -110,11 +112,11 @@ public final class Constants {
 
 	public static final List<String> CONVEYOR_POINTS = List.of(TPS1, TPS2, TPS3, TPT1, IP1, IP2, IP3, IP4, IP5, IP6, IP7,
 			IP8, IP10, IP11, IP12, IP13, IP14, IP15, IP16, IP17, IP18, IP19, IP20, IP21, DP1, DP2, DP3, DP4, DP5, DP6,
-			DP7, DP8, DP9, DP10, DP11, DP12, DP13, DP14, DP15, DP16, DP17, DP18, DP19, DP20, DP21, EMPTY, PTTS1, PTTS2,
+			DP7, DP8, DP9, DP10, DP11, DP12, DP13, DP14, DP15, DP16, DP17, DP18, DP19, DP20, DP21, DP22, EMPTY, PTTS1, PTTS2,
 			PTTS3, PTTT1, PTTT2, PTTT3, PTTS4, PTTS5, PTTT4, PTTT5, QC, GP1, GP2, GP3, GP4, GP5, GP6, GP7, GP8, GP9,
 			GP10);
 	public static final List<String> PICKING_AREA_LOCATIONS = List.of(TPS1, TPS2, TPT1, IP3, DP2, IP1, DP3, DP1, PTTS1,
-			PTTS2, PTTS3, IP2, DP5, IP5, DP7, IP7, PTTS4, PTTS5, DP10, IP10, DP12, IP12);
+			PTTS2, PTTS3, IP2, DP5, IP5, DP7, IP7, PTTS4, PTTS5, DP10, IP10, DP12, IP12, DP22);
 
 	public static final int PTTT_LANE_SLOTS = 3;
 	// peste atatea tote-uri goale pe banda, EMPTY le trimite pe C87 in EMPTY_TOTES (5 zone x 4 locuri in fata PTTT)
@@ -203,9 +205,9 @@ public final class Constants {
 	public static final Color TOTE_COLOR = new Color(120, 165, 215);
 	public static final Color CARTON_COLOR = new Color(185, 140, 100);
 	public static final Color HELD_POINT_COLOR = new Color(255, 225, 110);
-	public static final String PICKING_ZONE_LABEL = "Picking Zone";
-	public static final String DECANTING_ZONE_LABEL = "Decanting Zone";
-	public static final String EMPTY_TOTES_ZONE_LABEL = "Empty Totes Zone";
+	public static final String PICKING_ZONE_LABEL = "Picking Station";
+	public static final String DECANTING_ZONE_LABEL = "Decanting Station";
+	public static final String EMPTY_TOTES_ZONE_LABEL = "Empty Totes";
 	public static final String ADD_LOAD_UNIT = "Add Load Unit";
 
 	// printing
