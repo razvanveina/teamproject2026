@@ -55,13 +55,18 @@
         <button (click)=onReprint() [disabled]="shippingStep() !== 'label'" class="confirm">RePrint</button>
         <button (click)=onConfirm() [disabled]="confirmDisabled()" class="confirm">Confirm</button>
         <button (click)="openLoadUnitPicker()" class="choose-button" [disabled]="shippingStep() !== 'items'">Totes for Shipping</button>
+                <select class="station" [disabled]="displayTable()" (change)="selectStation(+$any($event.target).value)">
+            @for (n of stations(); track n) {
+            <option [value]="n" [selected]="n === station()">Station {{ n }}</option>
+            }
+        </select>
     </div>
 </div>
 @if (showLoadUnitPicker()) {
 <div class="backdrop">
     <section class="popup" role="dialog" aria-modal="true" aria-label="Choose load unit">
         <header>
-            <h3>Totes waiting at OUT</h3>
+            <h3>Totes waiting at OUT{{ station() }}</h3>
             <button type="button" class="picker-close" aria-label="Close" (click)="closeLoadUnitPicker()">&times;</button>
         </header>
 

@@ -34,8 +34,21 @@ export class Shipping implements OnDestroy {
   showLoadUnitPicker = signal(false)
   loadUnitsAtOut = signal<{ barcode: string, type: string, order: string }[]>([])
   selectedLoadUnit = signal<string | null>(null)
+  station = signal(1)
+  stations = signal<number[]>([1])
 
   private labelStatusPollTimer: ReturnType<typeof setInterval> | undefined
+
+  constructor() {
+    this.shippingService.stationCount().subscribe({
+      next: count => this.stations.set(Array.from({ length: count }, (_, i) => i + 1))
+    })
+  }
+
+  selectStation(station: number): void {
+    this.station.set(station)
+    this.instructions.set('Station ' + station + ': scan packaging barcode to start')
+  }
 
   ngOnDestroy(): void {
     this.stopLabelStatusPolling()
@@ -61,7 +74,7 @@ export class Shipping implements OnDestroy {
       return
     }
 
-    this.shippingService.getLoadUnit(barcode).subscribe({
+    this.shippingService.getLoadUnit(barcode, this.station()).subscribe({
       next: (loadUnit: any) => {
         this.error.set(false)
         this.loadUnit.set(loadUnit)
@@ -239,7 +252,7 @@ export class Shipping implements OnDestroy {
   }
 
     openLoadUnitPicker() {
-    this.shippingService.loadUnitsAtOut().subscribe({
+    this.shippingService.loadUnitsAtOut(this.station()).subscribe({
       next: (loadUnits) => {
         this.loadUnitsAtOut.set(loadUnits)
         this.selectedLoadUnit.set(null)

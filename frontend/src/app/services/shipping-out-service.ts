@@ -10,8 +10,8 @@ export class ShippingService {
     private httpClient = inject(HttpClient)
     private url = API_BASE_URL + '/shipping';
 
-    getLoadUnit(loadUnitBarcode: string) {
-        return this.httpClient.get<LoadUnit>(`${this.url}/${loadUnitBarcode}`)
+    getLoadUnit(loadUnitBarcode: string, station: number) {
+        return this.httpClient.get<LoadUnit>(`${this.url}/${loadUnitBarcode}?station=${station}`)
     }
 
     finishOrder(loadUnitBarcode: string, cartonBarcode?: string) {
@@ -43,7 +43,11 @@ export class ShippingService {
         return this.httpClient.post<LoadUnit>(`${this.url}/${toteBarcode}/carton`, {})
     }
 
-    loadUnitsAtOut() {
-        return this.httpClient.get<{ barcode: string, type: string, order: string }[]>(`${this.url}/at-out`)
+    loadUnitsAtOut(station: number) {
+        return this.httpClient.get<{ barcode: string, type: string, order: string }[]>(`${this.url}/at-out?station=${station}`)
+    }
+
+    stationCount() {
+        return this.httpClient.get<number>(`${this.url}/stations`)
     }
 }

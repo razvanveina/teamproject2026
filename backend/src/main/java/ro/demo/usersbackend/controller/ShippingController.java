@@ -35,12 +35,18 @@ public class ShippingController {
 		this.loadUnitService = loadUnitService;
 	}
 
+	@GetMapping("/stations")
+	public int stationCount() {
+		return Constants.OUT_POINTS.size();
+	}
+
 	@GetMapping("/{barcode}")
-	public LoadUnitResponse findByOrderId(@PathVariable String barcode, Authentication authentication) {
-		log.info("Shipping: {} scanned load unit {}", authentication.getName(), barcode);
+	public LoadUnitResponse findByOrderId(@PathVariable String barcode, @RequestParam(required = false) Integer station,
+			Authentication authentication) {
+		log.info("Shipping: {} scanned load unit {} at station {}", authentication.getName(), barcode, station);
 		try {
 			synchronized (SHIPPING_LOCK) {
-				return loadUnitService.findByBarcode(barcode, authentication.getName());
+				return loadUnitService.findByBarcode(barcode, authentication.getName(), outOf(station));
 			}
 		} catch (ResponseStatusException e) {
 			log.warn("Shipping: scan rejected {}", e.getReason());
@@ -79,12 +85,14 @@ public class ShippingController {
 			}
 		}
 
-		// cutia unui order cu mai multe cutii nu are inca eticheta: asteapta la OUT pana e gata ultima
+		// cutia unui order cu mai multe cutii nu are inca eticheta: asteapta la OUT
+		// pana e gata ultima
 		String labelCarton = carton == null || carton.isBlank() ? barcode : carton;
 		Map<String, String> label = loadUnitService.getLabelStatus(labelCarton, authentication.getName());
 		if (Constants.STATUS_MISSING.equals(label.get("status"))) {
-			return Map.of("labelLater", "true", "message", "Carton " + labelCarton + " is packed, but order "
-					+ label.get("label") + " has more boxes. Put it aside, its label prints when the last box is packed");
+			return Map.of("labelLater", "true", "message",
+					"Carton " + labelCarton + " is packed, but order " + label.get("label")
+							+ " has more boxes. Put it aside, its label prints when the last box is packed");
 		}
 		return Map.of("labelLater", "false", "message", "");
 	}
@@ -152,8 +160,19 @@ public class ShippingController {
 		}
 	}
 
+	// statia 1 -> OUT1, 2 -> OUT2; fara statie -> toate OUT-urile (ca inainte)
+	private String outOf(Integer station) {
+		if (station == null) {
+			return null;
+		}
+		if (station < 1 || station > Constants.OUT_POINTS.size()) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No shipping station " + station);
+		}
+		return Constants.OUT_POINTS.get(station - 1);
+	}
+
 	@GetMapping("/at-out")
-	public List<Map<String, String>> loadUnitsAtOut() {
-		return loadUnitService.findLoadUnitsAtOut();
+	public List<Map<String, String>> loadUnitsAtOut(@RequestParam(required = false) Integer station) {
+		return loadUnitService.findLoadUnitsAtOut(outOf(station));
 	}
 }

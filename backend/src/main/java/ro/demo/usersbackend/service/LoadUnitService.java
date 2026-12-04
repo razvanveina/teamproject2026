@@ -119,7 +119,8 @@ public class LoadUnitService {
 		}
 	}
 
-	// la OUT se impacheteaza orderele PICKED; un tote dintr-un order impartit cu Tote Full se poate
+	// la OUT se impacheteaza orderele PICKED; un tote dintr-un order impartit cu
+	// Tote Full se poate
 	// impacheta si cand orderul e inca STARTED (restul e inca in picking)
 	private boolean canShip(RetrievalOrder order, LoadUnit loadUnit) {
 		return order.getStatus() == RetrievalOrderStatus.PICKED
@@ -164,7 +165,8 @@ public class LoadUnitService {
 	// alta cutie a orderului care sta inca la OUT (nu a plecat spre gate)
 	private boolean otherCartonWaiting(Session session, RetrievalOrder order, LoadUnit carton) {
 		for (LoadUnit other : cartonsOfOrder(session, order)) {
-			if (!other.getBarcode().equals(carton.getBarcode()) && Constants.OUT_POINTS.contains(other.getLocation().getName())
+			if (!other.getBarcode().equals(carton.getBarcode())
+					&& Constants.OUT_POINTS.contains(other.getLocation().getName())
 					&& session.createNamedQuery(TransportOrder.FIND_ACTIVE_BY_LOAD_UNIT, TransportOrder.class)
 							.setParameter("loadUnit", other).setParameter("status", TransportOrderStatus.ACTIVE)
 							.getResultList().isEmpty()) {
@@ -268,8 +270,8 @@ public class LoadUnitService {
 	// cartonul apare pe banda din fata OUT-ului lui si merge inainte spre gate-uri
 	private void sendCartonToGateLine(String cartonBarcode, String line) {
 		try (JMSContext context = new ActiveMQConnectionFactory(Broker.URL).createContext()) {
-			context.createProducer().send(context.createQueue(MfsMessages.FRONTEND_REQUEST_QUEUE), Constants.CREATE_LU
-					+ " " + cartonBarcode + " " + line + " " + LoadUnitType.CARTON.name());
+			context.createProducer().send(context.createQueue(MfsMessages.FRONTEND_REQUEST_QUEUE),
+					Constants.CREATE_LU + " " + cartonBarcode + " " + line + " " + LoadUnitType.CARTON.name());
 		}
 	}
 
@@ -395,6 +397,10 @@ public class LoadUnitService {
 	}
 
 	public LoadUnitResponse findByBarcode(String barcode, String user) {
+		return findByBarcode(barcode, user, null);
+	}
+
+	public LoadUnitResponse findByBarcode(String barcode, String user, String out) {
 		return new WithSessionAndTransaction<LoadUnitResponse>() {
 			@Override
 			protected void executeBusinessLogic(Session session) {
@@ -410,9 +416,9 @@ public class LoadUnitService {
 				if (!canShip(order, loadUnit)) {
 					throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Order status must be PICKED");
 				}
-				if (order.getShippingUser() != null && !order.getShippingUser().equals(user)) {
-					throw new ResponseStatusException(HttpStatus.CONFLICT,
-							"Load unit " + barcode + " is being shipped by " + order.getShippingUser());
+				if (out != null && !out.equals(loadUnit.getLocation().getName())) {
+					throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Load unit " + barcode + " is at "
+							+ loadUnit.getLocation().getName() + ", not at your station " + out);
 				}
 
 				// userul lucreaza pe un singur order: celelalte ordere PICKED ale lui sunt
@@ -432,14 +438,20 @@ public class LoadUnitService {
 		}.run();
 	}
 
+	public List<Map<String, String>> findLoadUnitsAtOut() {
+		return findLoadUnitsAtOut(null);
+	}
+
 	// load unit-urile de la OUT gata de shipping: tote-uri si cartoane cu stoc
 	// rezervat pentru o comanda PICKED
-	public List<Map<String, String>> findLoadUnitsAtOut() {
+	public List<Map<String, String>> findLoadUnitsAtOut(String out) {
 		return new WithSessionAndTransaction<List<Map<String, String>>>() {
 			@Override
 			protected void executeBusinessLogic(Session session) {
 				List<Map<String, String>> loadUnits = new ArrayList<>();
-				for (LoadUnit loadUnit : loadUnitsAtOuts(session)) {
+				List<LoadUnit> candidates = out == null ? loadUnitsAtOuts(session)
+						: new LoadUnitRepository(session).findByLocationName(out);
+				for (LoadUnit loadUnit : candidates) {
 					if (loadUnit.getType() != LoadUnitType.TOTE && loadUnit.getType() != LoadUnitType.CARTON) {
 						continue;
 					}
@@ -518,8 +530,10 @@ public class LoadUnitService {
 					labelCarton = carton.getBarcode();
 				}
 
-				// liniile se inchid si etichetele se tiparesc doar la ultima cutie: orderul e PICKED si
-				// nu mai e niciun tote al lui de impachetat; atunci se stie cate cutii are (1 of 2, 2 of 2)
+				// liniile se inchid si etichetele se tiparesc doar la ultima cutie: orderul e
+				// PICKED si
+				// nu mai e niciun tote al lui de impachetat; atunci se stie cate cutii are (1
+				// of 2, 2 of 2)
 				// pana atunci cutia asteapta la OUT, fara eticheta
 				if (order.getStatus() == RetrievalOrderStatus.PICKED && !hasToteLeft(session, order)) {
 					int lineCount = 0;
@@ -537,7 +551,8 @@ public class LoadUnitService {
 										+ " lines with a different status");
 					}
 
-					// eticheta pentru fiecare cutie a orderului care nu are inca una (si cele de dinainte)
+					// eticheta pentru fiecare cutie a orderului care nu are inca una (si cele de
+					// dinainte)
 					List<LoadUnit> cartons = cartonsOfOrder(session, order);
 					if (cartons.isEmpty()) {
 						createLabel(session, order, labelCarton); // carton scanat direct, fara legatura cu orderul
@@ -554,7 +569,8 @@ public class LoadUnitService {
 
 				if (loadUnit.getType() == LoadUnitType.TOTE) {
 					if (order.isAutomatic()) {
-						setReturnValue(loadUnit.getLocation().getName()); // tote de pe banda, deci controllerul il elibereaza din OUT dupa commit
+						setReturnValue(loadUnit.getLocation().getName()); // tote de pe banda, deci controllerul il
+																			// elibereaza din OUT dupa commit
 						return;
 					}
 					// flux manual: tote-ul gol merge cu stivuitorul la EMPTY_TOTES
@@ -567,7 +583,8 @@ public class LoadUnitService {
 	}
 
 	public void confirmLabelAndSendCartonToGate(String barcode, String scannedLabel, String user) {
-		// banda pe care punem cartonul dupa commit (cea din fata OUT-ului lui); null = gate manual
+		// banda pe care punem cartonul dupa commit (cea din fata OUT-ului lui); null =
+		// gate manual
 		String cartonLine = new WithSessionAndTransaction<String>() {
 			@Override
 			protected void executeBusinessLogic(Session session) {
