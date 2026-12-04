@@ -30,6 +30,7 @@ import ro.demo.usersbackend.repository.LoadUnitRepository;
 import ro.demo.usersbackend.repository.LocationRepository;
 import ro.demo.usersbackend.repository.TransportOrderRepository;
 import ro.demo.usersbackend.server.mfs.StationControl;
+import ro.demo.usersbackend.server.mfs.ToteColors;
 
 // statia de picking din simulator: tote-ul sursa sta pe PTTS1, tote-ul tinta pe PTTT1
 @Service
@@ -172,6 +173,13 @@ public class SimPickingService {
 				target.setShippingOrder(order);
 				updateStatus(order);
 				routeSource(session, source, ptts);
+				// sursa: gri daca a ramas goala; tinta: verde daca orderul e gata, altfel galben
+				boolean sourceEmpty = source.getStockItems().stream()
+						.noneMatch(item -> item.getLoadUnit().getBarcode().equals(source.getBarcode()));
+				ToteColors.send(source.getBarcode(), sourceEmpty ? Constants.TOTE_EMPTY : Constants.TOTE_SOURCE);
+				ToteColors.send(target.getBarcode(), order.getStatus() == RetrievalOrderStatus.PICKED
+						? Constants.TOTE_READY
+						: Constants.TOTE_PARTIAL);
 				release(ptts);
 				if (order.getStatus() == RetrievalOrderStatus.PICKED) {
 					String out = chooseOut(session);
@@ -257,6 +265,7 @@ public class SimPickingService {
 				new TransportOrderRepository(session).insert(new TransportOrder(location(session, pttt),
 						location(session, out), TransportOrderStatus.ACTIVE, target));
 				release(pttt);
+				ToteColors.send(targetBarcode, Constants.TOTE_READY); // plin, merge spre OUT
 				setReturnValue("Tote " + targetBarcode + " goes to " + out + ", put the other "
 						+ (total - pieces) + " pieces of order " + order.getOrderId() + " in the next tote");
 			}

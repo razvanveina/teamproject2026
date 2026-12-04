@@ -56,7 +56,8 @@ public class Sim {
 	private JMSContext context;
 
 	private boolean skipSave = false;
-	// cereri createLU care n-au incaput (inceputul benzii era ocupat); le reincercam, nu le pierdem
+	// cereri createLU care n-au incaput (inceputul benzii era ocupat); le
+	// reincercam, nu le pierdem
 	private final List<String> pendingCreates = new ArrayList<>();
 	private final List<Long> pendingSince = new ArrayList<>();
 
@@ -114,6 +115,10 @@ public class Sim {
 							pendingSince.add(System.currentTimeMillis());
 							log.warn("{}: no room, retrying", request);
 						}
+					} else if (request.startsWith(Constants.TOTE_STATE)) {
+						// culoarea unui tote: gol / de la decanting / partial / gata de shipping
+						String[] s = request.split(" ");
+						Entity.setToteState(s[1], s[2]);
 					}
 				}
 			} catch (Exception e) {
@@ -122,7 +127,8 @@ public class Sim {
 		}
 	}
 
-	// "createLU barcode entitate tip"; false daca entitatea nu l-a putut lua acum (ex. banda plina la inceput)
+	// "createLU barcode entitate tip"; false daca entitatea nu l-a putut lua acum
+	// (ex. banda plina la inceput)
 	private boolean createLoadUnit(String request) {
 		String[] s = request.split(" ");
 		for (Entity entity : entities) {
@@ -140,7 +146,8 @@ public class Sim {
 		return true;
 	}
 
-	// in ordinea in care au venit; renuntam dupa CREATE_LU_GIVE_UP (ex. barcode-ul e deja in sim)
+	// in ordinea in care au venit; renuntam dupa CREATE_LU_GIVE_UP (ex. barcode-ul
+	// e deja in sim)
 	private void retryPendingCreates() {
 		int i = 0;
 		while (i < pendingCreates.size()) {
@@ -429,11 +436,12 @@ public class Sim {
 		Conveyor c10 = add(new Conveyor("C10", new Point(172, 524), 120, 560, 240, 560));
 		Conveyor c11 = add(new Conveyor("C11", new Point(58, 730), 120, 560, 120, 900));
 		Conveyor c12 = add(new Conveyor("C12", new Point(172, 945), 120, 900, 240, 900));
-		Conveyor c87 = add(new Conveyor("C87", new Point(-82, 820), 120, 900, -120, 900, -120, 700)); // EMPTY -> EMPTY_TOTES
+		Conveyor c87 = add(new Conveyor("C87", new Point(-82, 820), 120, 900, -120, 900, -120, 700)); // EMPTY ->
+																										// EMPTY_TOTES
 		Conveyor c88 = add(new Conveyor("C88", new Point(0, 528), -120, 560, 120, 560)); // TPS3 -> DP3
+
 		Conveyor c14 = add(new Conveyor("C14", new Point(1800, 262), 1900, 300, 1728, 300));
 		Conveyor c15 = add(new Conveyor("C15", new Point(1250, 345), 1728, 300, 768, 300));
-
 		Conveyor c16 = add(new Conveyor("C16", new Point(498, 840), 560, 900, 560, 770, 664, 770));
 		Conveyor c17 = add(new Conveyor("C17", new Point(804, 805), 664, 770, 768, 770, 768, 900));
 		Conveyor c18 = add(new Conveyor("C18", new Point(650, 945), 560, 900, 768, 900));
@@ -543,18 +551,24 @@ public class Sim {
 		InfoPoint ip10 = add(new InfoPoint(Constants.IP10, 448, 560));
 		InfoPoint ip11 = add(new InfoPoint(Constants.IP11, 448, 900, true));
 		InfoPoint ip12 = add(new InfoPoint(Constants.IP12, 1728, 560));
-		// DP22: 0 = C90 in sus spre IP3 (default), 1 = C89 spre TPT2 in Decanting Zone (deocamdata doar desenat)
+		// DP22: 0 = C90 in sus spre IP3 (default), 1 = C89 spre TPT2 in Decanting Zone
+		// (deocamdata doar desenat)
 		DecisionPoint dp22 = add(new DecisionPoint(Constants.DP22, 1728, 430));
-		// TPT2: tote-ul gol sta aici cat se face decanting in el, apoi e mutat pe TPS2 si pleaca de acolo pe banda
+		// TPT2: tote-ul gol sta aici cat se face decanting in el, apoi e mutat pe TPS2
+		// si pleaca de acolo pe banda
 		StationPoint tpt2 = add(new StationPoint(Constants.TPT2, 1900, 430, true));
 		InfoPoint ip13 = add(new InfoPoint(Constants.IP13, 1408, 900, true));
 		InfoPoint ip14 = add(new InfoPoint(Constants.IP14, 2650, 800, true));
 		InfoPoint ip15 = add(new InfoPoint(Constants.IP15, 2100, 800));
 
-		// EMPTY: 0 = C12 pe bucla de jos (default), 1 = C87 spre EMPTY_TOTES (prea multe tote-uri goale pe banda)
+		// EMPTY: 0 = C12 pe bucla de jos (default), 1 = C87 spre EMPTY_TOTES (prea
+		// multe tote-uri goale pe banda)
 		DecisionPoint e = add(new DecisionPoint(Constants.EMPTY, 120, 900));
+
 		TargetTransportPoint emptyTotes = add(new TargetTransportPoint(Constants.EMPTY_TOTES, -120, 700, true));
-		// de aici serverul scoate tote-uri goale pe banda cand sunt prea putine (GET pe coada lui TPS3)
+		// de aici serverul scoate tote-uri goale pe banda cand sunt prea putine (GET pe
+		// coada lui TPS3)
+
 		SourceTransportPoint tps3 = add(
 				new SourceTransportPoint(Constants.TPS3, MfsMessages.EMPTY_TOTES_REQUEST_QUEUE, -120, 560, true));
 

@@ -10,6 +10,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.locks.ReadWriteLock;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
 
@@ -27,6 +29,7 @@ public abstract class Entity implements Runnable {
 	private List<Entity> source = new ArrayList<>();
 	private List<Entity> target = new ArrayList<>();
 	private final Map<String, Rectangle> drawnToteShapes = new HashMap<>();
+	private static final Set<String> HIGHLIGHTED = ConcurrentHashMap.newKeySet();
 
 	public Entity(String name) {
 		this.setName(name);
@@ -85,8 +88,8 @@ public abstract class Entity implements Runnable {
 	public boolean addLoadUnit(SimLoadUnit addedLoadUnit, Sim sim) {
 		for (Entity entity : sim.getEntities()) {
 			if (entity.hasLoadUnit(addedLoadUnit.barcode())) {
-				log.error("Cannot make load unit with barcode "
-						+ addedLoadUnit.barcode() + " as it is already in the simulator.");
+				log.error("Cannot make load unit with barcode " + addedLoadUnit.barcode()
+						+ " as it is already in the simulator.");
 				return false;
 			}
 		}
@@ -126,6 +129,44 @@ public abstract class Entity implements Runnable {
 				.map(Map.Entry::getKey).findFirst();
 	}
 
+	// starea fiecarui tote, primita de la server (toteState); lipsa = gol
+	private static final Map<String, String> TOTE_STATES = new ConcurrentHashMap<>();
+
+	// starile bifate in Highlight; cele debifate se deseneaza neutru
+	static {
+		HIGHLIGHTED.addAll(
+				List.of(Constants.TOTE_SOURCE, Constants.TOTE_EMPTY, Constants.TOTE_PARTIAL, Constants.TOTE_READY));
+	}
+
+	public static void setToteState(String barcode, String state) {
+		TOTE_STATES.put(barcode, state);
+	}
+
+	public static void setHighlighted(String state, boolean on) {
+		if (on) {
+			HIGHLIGHTED.add(state);
+		} else {
+			HIGHLIGHTED.remove(state);
+		}
+	}
+
+	public static Color colorOfState(String state) {
+		return switch (state) {
+		case Constants.TOTE_EMPTY -> Constants.TOTE_EMPTY_COLOR;
+		case Constants.TOTE_PARTIAL -> Constants.TOTE_PARTIAL_COLOR;
+		case Constants.TOTE_READY -> Constants.TOTE_READY_COLOR;
+		default -> Constants.TOTE_COLOR;
+		};
+	}
+
+	private Color colorOf(SimLoadUnit loadUnit) {
+		if (isCarton(loadUnit)) {
+			return Constants.CARTON_COLOR;
+		}
+		String state = TOTE_STATES.getOrDefault(loadUnit.barcode(), Constants.TOTE_EMPTY);
+		return HIGHLIGHTED.contains(state) ? colorOfState(state) : Constants.TOTE_PLAIN_COLOR;
+	}
+
 	protected void tote(Graphics2D g, SimLoadUnit loadUnit, double x, double y) {
 		if (loadUnit == null) {
 			return;
@@ -134,7 +175,7 @@ public abstract class Entity implements Runnable {
 		int tx = (int) (x - SimWindow.TOTE / 2.0);
 		int ty = (int) (y - SimWindow.TOTE / 2.0);
 		drawnToteShapes.put(barcode, new Rectangle(tx, ty, SimWindow.TOTE, SimWindow.TOTE));
-		g.setColor(isCarton(loadUnit) ? Constants.CARTON_COLOR : Constants.TOTE_COLOR);
+		g.setColor(colorOf(loadUnit));
 		g.fillRect(tx, ty, SimWindow.TOTE, SimWindow.TOTE);
 		g.setColor(Color.BLACK);
 		g.setStroke(new BasicStroke(1.75f));

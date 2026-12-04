@@ -66,6 +66,7 @@ public final class SimSetupListener {
 				for (String point : SETUP_POINTS) {
 					for (LoadUnit loadUnit : loadUnitRepository.findByLocationName(point)) {
 						loadUnits.add(new SetupLoadUnit(point, loadUnit.getBarcode(), loadUnit.getType().name()));
+						ToteColors.send(loadUnit); // la Setup fiecare tote primeste culoarea din DB
 					}
 				}
 				setReturnValue(loadUnits);

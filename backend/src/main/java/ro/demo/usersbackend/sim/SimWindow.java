@@ -35,7 +35,9 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import javax.swing.DefaultListCellRenderer;
+import javax.swing.Icon;
 import javax.swing.JButton;
+import javax.swing.JCheckBoxMenuItem;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JDialog;
@@ -47,10 +49,12 @@ import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JPopupMenu;
 import javax.swing.JTextField;
+import javax.swing.JToggleButton;
 import javax.swing.KeyStroke;
 import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
 import javax.swing.Timer;
+import javax.swing.UIManager;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -81,6 +85,12 @@ public class SimWindow extends JPanel {
 	private double zoom = 1;
 	private double panX;
 	private double panY;
+	private boolean showLegend = false;
+
+	private static final Object[][] LEGEND = { { Constants.TOTE_COLOR, "Source tote (stock to pick)" },
+			{ Constants.TOTE_EMPTY_COLOR, "Empty tote" },
+			{ Constants.TOTE_PARTIAL_COLOR, "Shipping tote (order in progress)" },
+			{ Constants.TOTE_READY_COLOR, "Shipping tote (ready for OUT)" }, { Constants.CARTON_COLOR, "Carton" } };
 	private Point last;
 	private final Map<String, Entity> byName;
 	private final Map<String, Shape> conveyorShapes = new HashMap<>();
@@ -175,6 +185,26 @@ public class SimWindow extends JPanel {
 			}
 		});
 		add(setupButton);
+
+		JToggleButton legendButton = new JToggleButton("Legend");
+		legendButton.setFocusPainted(false);
+		legendButton.addActionListener(e -> {
+			showLegend = legendButton.isSelected();
+			repaint();
+		});
+		add(legendButton);
+
+		UIManager.put("PopupMenu.consumeEventOnClose", true);
+
+		JButton highlightButton = new JButton("Highlight ▾");
+		highlightButton.setFocusPainted(false);
+		JPopupMenu highlightMenu = new JPopupMenu();
+		addHighlight(highlightMenu, Constants.TOTE_EMPTY, "Empty totes");
+		addHighlight(highlightMenu, Constants.TOTE_SOURCE, "Reserved stock totes");
+		addHighlight(highlightMenu, Constants.TOTE_PARTIAL, "Shipping totes (in progress)");
+		addHighlight(highlightMenu, Constants.TOTE_READY, "Shipping totes (ready for OUT)");
+		highlightButton.addActionListener(e -> highlightMenu.show(highlightButton, 0, highlightButton.getHeight()));
+		add(highlightButton);
 
 		MouseAdapter mouse = new MouseAdapter() {
 			@Override
@@ -669,6 +699,76 @@ public class SimWindow extends JPanel {
 		drawZone(g, Constants.DECANTING_ZONE_LABEL, 1856, 250, 88, 230);
 		drawZone(g, Constants.EMPTY_TOTES_ZONE_LABEL, -175, 522, 110, 228);
 		g.dispose();
+		if (showLegend) {
+			drawLegend((Graphics2D) graphics);
+		}
+	}
+
+	// legenda in coltul din dreapta sus, peste desen (nu se misca la zoom/pan)
+	private void drawLegend(Graphics2D g) {
+		int row = 22;
+		int box = 14;
+		int padding = 10;
+		g.setFont(CONV_LABEL);
+		int textWidth = 0;
+		for (Object[] entry : LEGEND) {
+			textWidth = Math.max(textWidth, g.getFontMetrics().stringWidth((String) entry[1]));
+		}
+		int width = padding * 3 + box + textWidth;
+		int height = padding * 2 + row * LEGEND.length;
+		int left = getWidth() - width - 8;
+		int top = 8; // sus de tot, in coltul paginii
+
+		g.setColor(new Color(255, 255, 255, 235));
+		g.fillRoundRect(left, top, width, height, 10, 10);
+		g.setColor(Color.DARK_GRAY);
+		g.setStroke(new BasicStroke(1f));
+		g.drawRoundRect(left, top, width, height, 10, 10);
+
+		int y = top + padding;
+		for (Object[] entry : LEGEND) {
+			g.setColor((Color) entry[0]);
+			g.fillRect(left + padding, y + (row - box) / 2, box, box);
+			g.setColor(Color.DARK_GRAY);
+			g.drawRect(left + padding, y + (row - box) / 2, box, box);
+			g.drawString((String) entry[1], left + padding * 2 + box,
+					y + (row + g.getFontMetrics().getAscent()) / 2 - 2);
+			y += row;
+		}
+	}
+
+	// un rand din Highlight: checkbox + patratel cu culoarea; meniul ramane deschis
+	// la bifat
+	private void addHighlight(JPopupMenu menu, String state, String label) {
+		JCheckBoxMenuItem item = new JCheckBoxMenuItem(label, swatch(Entity.colorOfState(state)), true);
+		item.putClientProperty("CheckBoxMenuItem.doNotCloseOnMouseClick", true);
+		item.addActionListener(e -> {
+			Entity.setHighlighted(state, item.isSelected());
+			repaint();
+		});
+		menu.add(item);
+	}
+
+	private static Icon swatch(Color color) {
+		return new Icon() {
+			@Override
+			public void paintIcon(Component c, Graphics g, int x, int y) {
+				g.setColor(color);
+				g.fillRect(x, y, 12, 12);
+				g.setColor(Color.DARK_GRAY);
+				g.drawRect(x, y, 12, 12);
+			}
+
+			@Override
+			public int getIconWidth() {
+				return 13;
+			}
+
+			@Override
+			public int getIconHeight() {
+				return 13;
+			}
+		};
 	}
 
 	// for picking zone rectangle
@@ -680,5 +780,4 @@ public class SimWindow extends JPanel {
 		int labelWidth = g.getFontMetrics().stringWidth(label);
 		g.drawString(label, left + (width - labelWidth) / 2, top - 6);
 	}
-
 }

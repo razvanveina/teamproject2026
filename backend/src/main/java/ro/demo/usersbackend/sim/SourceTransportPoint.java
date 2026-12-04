@@ -8,6 +8,7 @@ import jakarta.jms.JMSContext;
 import jakarta.jms.JMSException;
 import jakarta.jms.Message;
 import jakarta.jms.TextMessage;
+import ro.demo.usersbackend.common.Constants;
 import ro.demo.usersbackend.messaging.MfsMessages;
 import ro.demo.usersbackend.messaging.MfsMessages.AckGet;
 import ro.demo.usersbackend.messaging.MfsMessages.Get;
@@ -48,6 +49,9 @@ public class SourceTransportPoint extends ServerPoint {
 		loadedAt = timeKeeper.currentSimulationTime();
 		acknowledged = false;
 		log.info(requestedLoadUnit.barcode() + " (" + requestedLoadUnit.type() + ") loaded");
+		// tote-ul vine cu marfa (de la decanting la TPS2 sau de pe raft la TPS1):
+		// albastru
+		setToteState(requestedLoadUnit.barcode(), Constants.TOTE_SOURCE);
 	}
 
 	@Override

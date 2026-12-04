@@ -45,6 +45,7 @@ import ro.demo.usersbackend.repository.LocationRepository;
 import ro.demo.usersbackend.repository.RetrievalOrderRepository;
 import ro.demo.usersbackend.repository.StockItemRepository;
 import ro.demo.usersbackend.repository.TransportOrderRepository;
+import ro.demo.usersbackend.server.mfs.ToteColors;
 
 @Service
 public class LoadUnitService {
@@ -524,6 +525,8 @@ public class LoadUnitService {
 					for (StockItem item : new ArrayList<>(loadUnit.getStockItems())) {
 						item.setLoadUnit(carton);
 					}
+					// tote-ul s-a golit in carton: gri imediat in sim, nu abia la urmatorul punct
+					ToteColors.send(loadUnit.getBarcode(), Constants.TOTE_EMPTY);
 					// marfa orderului e acum in cutie; tote-ul gol nu mai e al orderului
 					carton.setShippingOrder(order);
 					loadUnit.setShippingOrder(null);
