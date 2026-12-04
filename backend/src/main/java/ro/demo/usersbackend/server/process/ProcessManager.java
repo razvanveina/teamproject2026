@@ -12,13 +12,15 @@ import ro.demo.usersbackend.server.host.HostReceivingProcess;
 import ro.demo.usersbackend.server.host.HostRetrievalProcess;
 import ro.demo.usersbackend.server.printing.PrintingService;
 import ro.demo.usersbackend.server.replenishment.ReplenishmentProcess;
+import ro.demo.usersbackend.server.reservation.QualityCheckReleaseProcess;
 import ro.demo.usersbackend.server.reservation.ReservationService;
 import ro.demo.usersbackend.server.transport.ToteTransportService;
 
 public class ProcessManager {
 	private final AbstractProcess[] processes = { new HostReceivingProcess(), new HostRetrievalProcess(),
 			new ReservationService(), new ToteTransportService(), new ReplenishmentProcess(),
-			new AutomaticRetrievalService(), new PrintingService(), new AutoOperatorProcess() };
+			new AutomaticRetrievalService(), new PrintingService(), new AutoOperatorProcess(),
+			new QualityCheckReleaseProcess() };
 	private final Map<String, Thread> threads = new HashMap<>();
 
 	private static ProcessManager instance;

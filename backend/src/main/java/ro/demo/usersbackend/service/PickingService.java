@@ -350,6 +350,7 @@ public class PickingService {
 		inventoryOrderLine.setLoadUnit(item.getLoadUnit());
 		inventoryOrderLine.setLoadUnitBarcode(item.getLoadUnit().getBarcode());
 		inventoryOrderLine.setLoadUnitType(item.getLoadUnit().getType().toString());
+		inventoryOrderLine.setLocation(item.getLoadUnit().getLocation());
 		inventoryOrderLine.setLocationName(
 				item.getLoadUnit().getLocation() == null ? null : item.getLoadUnit().getLocation().getName());
 		inventoryOrderLine.setStatus(InventoryOrderLineStatus.FINISHED);

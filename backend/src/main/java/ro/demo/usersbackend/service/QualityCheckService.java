@@ -21,7 +21,8 @@ import ro.demo.usersbackend.entity.ArticlePackagingUnitType;
 import ro.demo.usersbackend.entity.LoadUnit;
 import ro.demo.usersbackend.entity.Location;
 import ro.demo.usersbackend.entity.RetrievalOrder;
-import ro.demo.usersbackend.entity.RetrievalOrderLine;
+import ro.demo.usersbackend.entity.RetrievalOrderStatus;
+import ro.demo.usersbackend.entity.StockAdjustmentReason;
 import ro.demo.usersbackend.entity.StockItem;
 import ro.demo.usersbackend.entity.TransportOrder;
 import ro.demo.usersbackend.entity.TransportOrderStatus;
@@ -88,7 +89,6 @@ public class QualityCheckService {
 
 				RetrievalOrder order = loadUnit.getStockItems().get(0).getReservation().getRetrievalOrderLine()
 						.getOrder();
-				List<RetrievalOrderLine> copiedLines = new ArrayList<RetrievalOrderLine>();
 
 				for (StockItem item : loadUnit.getStockItems()) {
 					if (!difference.containsKey(item.getId())) {
@@ -96,29 +96,22 @@ public class QualityCheckService {
 					}
 
 					int newQuantity = item.getQuantity() + difference.get(item.getId());
-					pickingService.saveStockAdjustment(session, item, newQuantity, "Quality Check");
+					pickingService.saveStockAdjustment(session, item, newQuantity, StockAdjustmentReason.MISSING.name());
 					item.setQuantity(newQuantity);
-
-					RetrievalOrderLine line = item.getReservation().getRetrievalOrderLine();
-					RetrievalOrderLine copiedLine = new RetrievalOrderLine(line);
-					copiedLine.setQuantity(line.getQuantity() - item.getQuantity());
-					copiedLines.add(copiedLine);
 				}
 
-				RetrievalOrder copiedOrder = new RetrievalOrder(copiedLines.get(0).getOrder());
-				copiedOrder.setLines(copiedLines);
 				ReservationService reservationService = new ReservationService();
-				boolean reserved = reservationService.reserve(session, copiedOrder, items);
+				boolean reserved = reservationService.reserve(session, order, items);
 				if (reserved) {
 					log.info("missing stock for order {} reserved", order.getId());
 					items.forEach(item -> log.info(item));
+				} else {
+					order.setStatus(RetrievalOrderStatus.NEW);
+					log.info("no stock yet for the missing items of order {}, tote {} waits in QC", order.getOrderId(),
+							loadUnit.getBarcode());
 				}
-
-				createTransportOrder(session, Constants.QC, Constants.DP11);
 			}
 		}.run();
-
-		StationControl.getInstance().release(Constants.QC, Constants.QC_MISSING_ITEMS_EXIT);
 	}
 
 	private LoadUnit getLoadUnit(Session session) {

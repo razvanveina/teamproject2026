@@ -21,6 +21,7 @@ export class QualityCheck implements OnInit, OnDestroy {
   tote = signal<QualityCheckTote | null>(null);
   isMissingItemsOpen = signal(false);
   missingItems = signal<MissingItem[]>([]);
+  hasReportedMissingItems = signal(false);
 
   ngOnInit(): void {
     this.refreshTote();
@@ -34,6 +35,9 @@ export class QualityCheck implements OnInit, OnDestroy {
   refreshTote(): void {
     this.api.getToteAtQualityCheck().subscribe({
       next: tote => {
+        if (tote?.barcode !== this.tote()?.barcode) {
+          this.hasReportedMissingItems.set(false);
+        }
         if (tote !== null && tote.barcode !== this.tote()?.barcode) {
           this.log.action('QC: tote ' + tote.barcode + ' arrived at QC');
         }
@@ -83,7 +87,9 @@ export class QualityCheck implements OnInit, OnDestroy {
   reportMissingItems(): void {
     const quantityDifferenceByStockItemId = this.buildQuantityDifferenceByStockItemId();
     this.log.action('MISSING ITEMS ' + this.tote()?.barcode + ': ' + JSON.stringify(quantityDifferenceByStockItemId));
-    this.api.reportMissingItems(quantityDifferenceByStockItemId).subscribe();
+    this.api.reportMissingItems(quantityDifferenceByStockItemId).subscribe({
+      next: () => this.hasReportedMissingItems.set(true),
+    });
     this.closeMissingItems();
   }
 

@@ -9,7 +9,7 @@ import ro.demo.usersbackend.repository.LoadUnitRepository;
 
 public class DP16Handler extends DecisionPointHandler {
 	// QC oprit pentru teste: DP16 trimite totul spre shipping; true cand QC e gata
-	public static final boolean QC_ENABLED = false;
+//	public static final boolean QC_ENABLED = false;
 
 	public DP16Handler() {
 		super(Constants.DP16);
@@ -18,9 +18,9 @@ public class DP16Handler extends DecisionPointHandler {
 	// 0 = C72 sus spre QC, 1 = C75 dreapta spre shipping (ordinea din Sim)
 	@Override
 	protected int decide(String loadUnitBarcode, String target) {
-		if (!QC_ENABLED) {
-			return 0; // QC oprit: nu se verifica nimic, tot ce vine merge la shipping
-		}
+//		if (!QC_ENABLED) {
+//			return 0; // QC oprit: nu se verifica nimic, tot ce vine merge la shipping
+//		}
 		return new WithSessionAndTransaction<Integer>() {
 			@Override
 			protected void executeBusinessLogic(Session session) {

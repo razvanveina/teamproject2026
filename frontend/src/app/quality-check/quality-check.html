@@ -33,7 +33,7 @@
 
     <div class="bottom">
         <button (click)="onCancel()" class="cancel">Cancel</button>
-        <button (click)="onQcPassed()" class="qc-passed-button" [disabled]="tote() === null">QC Passed</button>
+        <button (click)="onQcPassed()" class="qc-passed-button" [disabled]="tote() === null || hasReportedMissingItems()">QC Passed</button>
         <button (click)="onMissingItems()" class="missing-items-button" [disabled]="tote() === null">Missing Items</button>
     </div>
 </div>
