@@ -19,7 +19,7 @@ public class DP16Handler extends DecisionPointHandler {
 	@Override
 	protected int decide(String loadUnitBarcode, String target) {
 		if (!QC_ENABLED) {
-			return 1; // QC oprit: nu se verifica nimic, tot ce vine merge la shipping
+			return 0; // QC oprit: nu se verifica nimic, tot ce vine merge la shipping
 		}
 		return new WithSessionAndTransaction<Integer>() {
 			@Override
@@ -28,7 +28,7 @@ public class DP16Handler extends DecisionPointHandler {
 				boolean qc = loadUnit != null
 						&& loadUnit.getStockItems().stream().filter(item -> item.getReservation() != null)
 								.anyMatch(item -> item.getReservation().getRetrievalOrderLine().getOrder().isQc());
-				setReturnValue(qc ? 0 : 1);
+				setReturnValue(qc ? 1 : 0);
 			}
 		}.run();
 	}

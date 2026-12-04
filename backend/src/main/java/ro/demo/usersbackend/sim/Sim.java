@@ -559,7 +559,7 @@ public class Sim {
 		DecisionPoint dp12 = add(new DecisionPoint(Constants.DP12, 1520, 560));
 		DecisionPoint dp13 = add(new DecisionPoint(Constants.DP13, 1520, 900, true));
 		DecisionPoint dp14 = add(new DecisionPoint(Constants.DP14, 2300, 800, true));
-		DecisionPoint dp15 = add(new DecisionPoint(Constants.DP15, 2100, 800)); // la mijloc: C73 (de la QC) + C75 (de
+		DecisionPoint dp15 = add(new DecisionPoint(Constants.DP15, 2100, 800)); // la mijloc: C73 (de la QC) + (de
 																				// jos) -> shipping
 		DecisionPoint dp16 = add(new DecisionPoint(Constants.DP16, 1900, 900, true));
 		InfoPoint ip14 = add(new InfoPoint(Constants.IP14, 2650, 800, true));
@@ -765,7 +765,6 @@ public class Sim {
 
 		// de la change (partea lui Mihai) spre zona de shipping
 		c75.getSource().add(dp16);
-		dp16.getTarget().add(c75); // change: 0 = C72 spre QC, 1 = C75 spre shipping
 		dp15.getSource().add(c75);
 		// DP15: o singura iesire, C82 spre DP14 (zona de shipping)
 		dp15.getTarget().add(c82);
