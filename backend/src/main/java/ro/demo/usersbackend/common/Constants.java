@@ -56,7 +56,6 @@ public final class Constants {
 	public static final String DP13 = "DP13";
 	public static final String DP14 = "DP14";
 	public static final String DP15 = "DP15";
-
 	public static final String DP16 = "DP16";
 	public static final String DP17 = "DP17";
 	public static final String DP18 = "DP18";
@@ -93,7 +92,8 @@ public final class Constants {
 	public static final String GP9 = "GP9";
 	public static final String GP10 = "GP10";
 
-	// banda din fata fiecarui OUT pe care apare cartonul; merge inainte (IP14 -> C84) spre gate-uri
+	// banda din fata fiecarui OUT pe care apare cartonul; merge inainte (IP14 ->
+	// C84) spre gate-uri
 	public static final Map<String, String> CARTON_LINE_BY_OUT = Map.of("OUT1", "C79", "OUT2", "C80");
 	public static final String GATE_LINE_START = "C79";
 
@@ -101,8 +101,9 @@ public final class Constants {
 	public static final List<String> PTTT_POINTS = List.of(PTTT1, PTTT2, PTTT3, PTTT4, PTTT5);
 
 	public static final List<String> CONVEYOR_POINTS = List.of(TPS1, TPS2, TPT1, IP1, IP2, IP3, IP4, IP5, IP6, IP7, IP8,
-			IP10, IP11, IP12, IP13, IP14, DP1, DP2, DP3, DP4, DP5, DP6, DP7, DP8, DP9, DP10, DP11, DP12, DP13, DP14, DP15, DP16, EMPTY, PTTS1,
-			PTTS2, PTTS3, PTTT1, PTTT2, PTTT3, PTTS4, PTTS5, PTTT4, PTTT5, QC, GP1, GP2, GP3, GP4, GP5, GP6, GP7, GP8, GP9, GP10);
+			IP10, IP11, IP12, IP13, IP14, DP1, DP2, DP3, DP4, DP5, DP6, DP7, DP8, DP9, DP10, DP11, DP12, DP13, DP14,
+			DP15, DP16, DP17, DP18, DP19, DP20, DP21, EMPTY, PTTS1, PTTS2, PTTS3, PTTT1, PTTT2, PTTT3, PTTS4, PTTS5,
+			PTTT4, PTTT5, QC, GP1, GP2, GP3, GP4, GP5, GP6, GP7, GP8, GP9, GP10);
 	public static final List<String> PICKING_AREA_LOCATIONS = List.of(TPS1, TPS2, TPT1, IP3, DP2, IP1, DP3, DP1, PTTS1,
 			PTTS2, PTTS3, IP2, DP5, IP5, DP7, IP7, PTTS4, PTTS5, DP10, IP10, DP12, IP12);
 

@@ -639,6 +639,7 @@ public class Sim {
 
 		c9.getTarget().add(dp16);
 		dp16.getSource().add(c9);
+		dp16.getTarget().add(c75);
 		dp16.getTarget().add(c72);
 		c72.getSource().add(dp16);
 		c72.getTarget().add(qc);
