@@ -46,7 +46,7 @@ public class TelegramHandling {
 			Map.entry(Constants.IP11, new IP11Handler()), Map.entry(Constants.IP12, new IP12Handler()),
 			Map.entry(Constants.IP13, new IP13Handler()), Map.entry(Constants.PTTS4, new PTTS4Handler()),
 			Map.entry(Constants.PTTS5, new PTTS5Handler()), Map.entry(Constants.PTTT4, new PTTT4Handler()),
-			Map.entry(Constants.PTTT5, new PTTT5Handler()),
+			Map.entry(Constants.PTTT5, new PTTT5Handler()), Map.entry(Constants.QC, new StationPointHandler(Constants.QC)),
 			Map.entry(Constants.GP1, new GatePointHandler(Constants.GP1, Constants.CONVEYOR_GATES.get(0))),
 			Map.entry(Constants.GP2, new GatePointHandler(Constants.GP2, Constants.CONVEYOR_GATES.get(1))),
 			Map.entry(Constants.GP3, new GatePointHandler(Constants.GP3, Constants.CONVEYOR_GATES.get(2))),
