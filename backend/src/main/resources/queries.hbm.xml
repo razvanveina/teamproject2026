@@ -57,8 +57,9 @@
 	        join s.loadUnit u
 	        join u.location l
 	        join s.articlePackagingUnitType p
-	        where p.article = :article and s.reservation is null and type(l) = StorageLocation
-	        order by case when l.name like :pick then 0 else 1 end, s.id
+	        where p.article = :article and s.reservation is null
+	        and (type(l) = StorageLocation or l.area = :pickingArea)
+	        order by case when l.name like :pick or l.area = :pickingArea then 0 else 1 end, s.id
 	    ]]>
 	</query>
 

@@ -3,6 +3,7 @@ package ro.demo.usersbackend.server.mfs;
 import org.hibernate.Session;
 
 import ro.demo.usersbackend.common.Constants;
+import ro.demo.usersbackend.common.Queries;
 import ro.demo.usersbackend.core.persistence.WithSessionAndTransaction;
 import ro.demo.usersbackend.entity.LoadUnit;
 import ro.demo.usersbackend.entity.Location;
@@ -32,6 +33,11 @@ public class DP2Handler extends DecisionPointHandler {
 	@Override
 	protected int decide(String loadUnitBarcode, String target) {
 		if (target != null && (target.startsWith("PICK") || Constants.TPT1.equals(target))) {
+			// tote-ul mergea in depozit, dar intre timp ReservationService i-a rezervat marfa pentru un order
+			// automat (rezerva si de pe banda): nu-l mai bagam in depozit, face o tura spre statii
+			if (hasAutomaticStock(loadUnitBarcode)) {
+				return sendToLoop(loadUnitBarcode);
+			}
 			return 0;
 		}
 		if (target != null && !Constants.DP2.equals(target)) {
@@ -73,6 +79,32 @@ public class DP2Handler extends DecisionPointHandler {
 				finishOpenOrders(session, loadUnit);
 				new TransportOrderRepository(session)
 						.save(new TransportOrder(dp, target, TransportOrderStatus.ACTIVE, loadUnit));
+			}
+		}.run();
+	}
+
+	// tote-ul are marfa rezervata pentru un order automat
+	private boolean hasAutomaticStock(String loadUnitBarcode) {
+		return new WithSessionAndTransaction<Boolean>() {
+			@Override
+			protected void executeBusinessLogic(Session session) {
+				setReturnValue(session.createNamedQuery(Queries.COUNT_AUTOMATIC_BY_LOAD_UNIT_BARCODE, Long.class)
+						.setParameter("barcode", loadUnitBarcode).getSingleResult() > 0);
+			}
+		}.run();
+	}
+
+	// TO-ul vechi (spre depozit) se inchide, tote-ul primeste TO spre DP10 si merge pe bucla (raspuns 1)
+	private int sendToLoop(String loadUnitBarcode) {
+		return new WithSessionAndTransaction<Integer>() {
+			@Override
+			protected void executeBusinessLogic(Session session) {
+				LocationRepository locationRepository = new LocationRepository(session);
+				LoadUnit loadUnit = new LoadUnitRepository(session).findByBarcode(loadUnitBarcode).get();
+				finishOpenOrders(session, loadUnit);
+				new TransportOrderRepository(session).save(new TransportOrder(locationRepository.findByName(Constants.DP2)
+						.get(), locationRepository.findByName(Constants.DP10).get(), TransportOrderStatus.ACTIVE, loadUnit));
+				setReturnValue(1);
 			}
 		}.run();
 	}

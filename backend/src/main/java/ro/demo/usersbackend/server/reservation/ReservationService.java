@@ -11,6 +11,7 @@ import org.hibernate.Session;
 import ro.demo.usersbackend.common.Constants;
 import ro.demo.usersbackend.common.Queries;
 import ro.demo.usersbackend.core.persistence.WithSessionAndTransaction;
+import ro.demo.usersbackend.entity.Area;
 import ro.demo.usersbackend.entity.Article;
 import ro.demo.usersbackend.entity.ArticlePackagingUnitType;
 import ro.demo.usersbackend.entity.Reservation;
@@ -19,6 +20,7 @@ import ro.demo.usersbackend.entity.RetrievalOrderLine;
 import ro.demo.usersbackend.entity.RetrievalOrderLineStatus;
 import ro.demo.usersbackend.entity.RetrievalOrderStatus;
 import ro.demo.usersbackend.entity.StockItem;
+import ro.demo.usersbackend.repository.AreaRepository;
 import ro.demo.usersbackend.server.process.AbstractProcess;
 
 public class ReservationService extends AbstractProcess {
@@ -204,9 +206,12 @@ public class ReservationService extends AbstractProcess {
 		return item.getArticlePackagingUnitType().getPackagingUnitType().getQuantity();
 	}
 
-	// stocul liber al articolului, cu cel din locatiile de picking primul
+	// stocul liber al articolului: din depozit, din locatiile de picking si din tote-urile de pe partea de sus a
+	// benzii (punctele din aria de picking); cel din zona de picking primul
 	private List<StockItem> findAvailableStock(Session session, Article article) {
+		Area pickingArea = new AreaRepository(session).findByName(Constants.PICKING_AREA).orElse(null);
 		return session.createNamedQuery(Queries.FIND_FREE_BY_ARTICLE, StockItem.class).setParameter("article", article)
-				.setParameter("pick", Constants.PICK_PREFIX + "%").getResultList();
+				.setParameter("pick", Constants.PICK_PREFIX + "%").setParameter("pickingArea", pickingArea)
+				.getResultList();
 	}
 }
