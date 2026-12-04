@@ -20,7 +20,7 @@ import ro.demo.usersbackend.service.DecantingService;
 
 @RestController
 @RequestMapping("/api/decanting")
-@CrossOrigin(origins = "http://localhost:4200")
+@CrossOrigin(originPatterns = "http://*:4200")
 public class DecantingController {
 	private static final Logger log = LogManager.getLogger(DecantingController.class);
 	private final DecantingService decantingService;

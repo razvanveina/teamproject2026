@@ -25,7 +25,7 @@ import ro.demo.usersbackend.service.InventoryOrderService;
 
 @RestController
 @RequestMapping("/api/inventory-orders")
-@CrossOrigin(origins = "http://localhost:4200")
+@CrossOrigin(originPatterns = "http://*:4200")
 public class InventoryOrderController {
 	private final InventoryOrderService inventoryOrderService;
 

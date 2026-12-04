@@ -24,14 +24,14 @@ import ro.demo.usersbackend.service.TransportOrderService;
 
 @RestController
 @RequestMapping("/api/transport-orders")
-@CrossOrigin(origins = "http://localhost:4200")
+@CrossOrigin(originPatterns = "http://*:4200")
 public class TransportOrderController {
 	private static final Logger log = LogManager.getLogger(TransportOrderController.class);
 
 	private static final Object ASSIGN_LOCK = new Object();
-	
+
 	private final TransportOrderService transportOrderService;
-	
+
 	public TransportOrderController(TransportOrderService transportOrderService) {
 		this.transportOrderService = transportOrderService;
 	}

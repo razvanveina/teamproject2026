@@ -38,19 +38,14 @@ import com.nimbusds.jose.jwk.source.ImmutableSecret;
 public class SecurityConfig {
 
 	private static final List<String> COMMON_PATHS = List.of("/api/accounts/**", "/api/log/**");
-	private static final Map<String, List<String>> WORKPLACE_PATHS = Map.of(
-			"transport", List.of("/api/transport-orders/**"),
-			"toteTransport", List.of("/api/transport-orders/**"),
-			"receiving", List.of("/api/receiving/**", "GET /api/data/ReceivingOrder/**", "GET /api/dialogs/**"),
-			"decanting", List.of("/api/decanting/**"),
-			"shipping", List.of("/api/shipping/**"),
-			"inventory", List.of("/api/inventory-orders/**",
-					"GET /api/data/Article/**", "GET /api/data/ArticlePackagingUnitType/**",
-					"GET /api/data/PackagingUnitType/**", "GET /api/data/StockItem/**",
-					"GET /api/data/LoadUnit/**"),
-			"picking_1", List.of("/api/sim-picking/**"),
-			"picking_2", List.of("/api/sim-picking/**"),
-			"picking_3", List.of("/api/sim-picking/**"));
+	private static final Map<String, List<String>> WORKPLACE_PATHS = Map.of("transport",
+			List.of("/api/transport-orders/**"), "toteTransport", List.of("/api/transport-orders/**"), "receiving",
+			List.of("/api/receiving/**", "GET /api/data/ReceivingOrder/**", "GET /api/dialogs/**"), "decanting",
+			List.of("/api/decanting/**"), "shipping", List.of("/api/shipping/**"), "inventory",
+			List.of("/api/inventory-orders/**", "GET /api/data/Article/**", "GET /api/data/ArticlePackagingUnitType/**",
+					"GET /api/data/PackagingUnitType/**", "GET /api/data/StockItem/**", "GET /api/data/LoadUnit/**"),
+			"picking_1", List.of("/api/sim-picking/**"), "picking_2", List.of("/api/sim-picking/**"), "picking_3",
+			List.of("/api/sim-picking/**"));
 	private static final AntPathMatcher MATCHER = new AntPathMatcher();
 
 	@Bean
@@ -58,9 +53,10 @@ public class SecurityConfig {
 		return http.csrf(csrf -> csrf.disable()).cors(Customizer.withDefaults())
 				.sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 				.authorizeHttpRequests(a -> a.requestMatchers("/error", "/auth/**", "/api/events/subscribe").permitAll()
-						.anyRequest().access((authentication, context) -> new AuthorizationDecision(
-								isAllowed(authentication.get(), context.getRequest().getMethod(),
-										context.getRequest().getRequestURI()))))
+						.anyRequest()
+						.access((authentication,
+								context) -> new AuthorizationDecision(isAllowed(authentication.get(),
+										context.getRequest().getMethod(), context.getRequest().getRequestURI()))))
 				.oauth2ResourceServer(o -> o.jwt(Customizer.withDefaults())).build();
 	}
 
@@ -87,7 +83,7 @@ public class SecurityConfig {
 	@Bean
 	CorsConfigurationSource corsConfigurationSource() {
 		CorsConfiguration config = new CorsConfiguration();
-		config.setAllowedOrigins(List.of("http://localhost:4200"));
+		config.setAllowedOriginPatterns(List.of("http://*:4200"));
 		config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE"));
 		config.setAllowedHeaders(List.of("Authorization", "Content-Type"));
 		UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();

@@ -14,7 +14,7 @@ import ro.demo.usersbackend.dto.LogRequest;
 
 @RestController
 @RequestMapping("/api/log")
-@CrossOrigin(origins = "http://localhost:4200")
+@CrossOrigin(originPatterns = "http://*:4200")
 public class LogController {
 	private static final Logger log = LogManager.getLogger(LogController.class);
 

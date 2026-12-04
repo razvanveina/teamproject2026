@@ -21,7 +21,7 @@ import ro.demo.usersbackend.service.UserService;
 
 @RestController
 @RequestMapping("/api/users")
-@CrossOrigin(origins = "http://localhost:4200")
+@CrossOrigin(originPatterns = "http://*:4200")
 public class UserController {
 	private static final Logger log = LogManager.getLogger(UserController.class);
 
