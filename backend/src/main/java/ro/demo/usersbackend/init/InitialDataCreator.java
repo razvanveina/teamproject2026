@@ -64,8 +64,13 @@ public class InitialDataCreator implements CommandLineRunner {
 		createWorkplace(session, "shipping", "TIMW0357.wamas.com");
 	}
 
+	// doar daca nu exista deja (numele si ip-ul sunt unice), ca InitialDataCreator sa poata rula de mai multe ori
 	private void createWorkplace(Session session, String name, String ip) {
-		session.persist(new Workplace(name, ip));
+		long existing = session.createNamedQuery(Workplace.COUNT_BY_NAME_OR_IP, Long.class).setParameter("name", name)
+				.setParameter("ip", ip).getSingleResult();
+		if (existing == 0) {
+			session.persist(new Workplace(name, ip));
+		}
 	}
 
 	private void createPrinters(Session session) {

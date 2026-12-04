@@ -2,6 +2,7 @@ package ro.demo.usersbackend.entity;
 
 import java.util.List;
 
+import org.hibernate.annotations.ColumnDefault;
 import org.hibernate.annotations.NamedQueries;
 import org.hibernate.annotations.NamedQuery;
 
@@ -72,6 +73,8 @@ public class RetrievalOrder {
 	@Column(nullable = false)
 	private boolean automatic;
 
+	// default 0: altfel Hibernate nu poate adauga coloana NOT NULL intr-un tabel care are deja ordere
+	@ColumnDefault("0")
 	@Column(nullable = false)
 	private boolean qc;
 

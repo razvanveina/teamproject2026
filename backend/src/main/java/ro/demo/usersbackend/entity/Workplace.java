@@ -1,5 +1,7 @@
 package ro.demo.usersbackend.entity;
 
+import org.hibernate.annotations.NamedQuery;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -7,7 +9,11 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 
 @Entity
+@NamedQuery(name = Workplace.COUNT_BY_NAME_OR_IP, //
+		query = "select count(w) from Workplace w where w.name = :name or w.ip = :ip")
 public class Workplace {
+	public static final String COUNT_BY_NAME_OR_IP = "Workplace.countByNameOrIp";
+
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	private Long id;
