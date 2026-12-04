@@ -9,7 +9,8 @@
     { "field": "STATUS", "label": "Status", "addable": true, "options": ["NEW", "STARTED", "ACTIVE", "PICKED", "FINISHED"], "filterable": true, "editable": true },
     { "field": "DESTINATION_ID", "label": "Destination", "addable": true, "lookup": { "entity": "Destination" }, "filterable": true, "editable": true },
     { "field": "PICKING_LOCATION_ID", "label": "Picking location", "lookup": { "entity": "Location" }, "filterable": true, "editable": true },
-    { "field": "AUTOMATIC", "label": "Automatic", "addable": true, "filterable": true, "editable": true },
+	{ "field": "AUTOMATIC", "label": "Automatic", "addable": true, "filterable": true, "editable": true },
+	{ "field": "QC", "label": "QC", "addable": true, "filterable": true, "editable": true },
 	{ "field": "PICKED_BY", "label": "Picked by", "filterable": true },
     { "field": "SHIPPING_USER", "label": "Shipped by", "filterable": true }
   ]
