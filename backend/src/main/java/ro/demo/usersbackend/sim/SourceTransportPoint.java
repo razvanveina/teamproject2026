@@ -49,9 +49,10 @@ public class SourceTransportPoint extends ServerPoint {
 		loadedAt = timeKeeper.currentSimulationTime();
 		acknowledged = false;
 		log.info(requestedLoadUnit.barcode() + " (" + requestedLoadUnit.type() + ") loaded");
-		// tote-ul vine cu marfa (de la decanting la TPS2 sau de pe raft la TPS1):
-		// albastru
-		setToteState(requestedLoadUnit.barcode(), Constants.TOTE_SOURCE);
+		// TPS3 aduce tote-uri goale din Empty Totes Zone: gri;
+		// TPS1 (de pe raft) si TPS2 (de la decanting) aduc tote-uri cu marfa: albastru
+		setToteState(requestedLoadUnit.barcode(),
+				Constants.TPS3.equals(getName()) ? Constants.TOTE_EMPTY : Constants.TOTE_SOURCE);
 	}
 
 	@Override
