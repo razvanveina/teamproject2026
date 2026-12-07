@@ -3,17 +3,10 @@ package ro.demo.usersbackend.service;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import java.util.Set;
 
 import org.hibernate.Hibernate;
 import org.hibernate.Session;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
@@ -24,8 +17,6 @@ import ro.demo.usersbackend.dto.InventoryOrderLineResponse;
 import ro.demo.usersbackend.dto.InventoryOrderLineStartRequest;
 import ro.demo.usersbackend.dto.InventoryOrderResponse;
 import ro.demo.usersbackend.dto.ScannedInventoryItemRequest;
-import ro.demo.usersbackend.entity.Article;
-import ro.demo.usersbackend.entity.ArticlePackagingUnitType;
 import ro.demo.usersbackend.entity.InventoryOrder;
 import ro.demo.usersbackend.entity.InventoryOrderLine;
 import ro.demo.usersbackend.entity.InventoryOrderLineItem;
@@ -33,316 +24,55 @@ import ro.demo.usersbackend.entity.InventoryOrderLineStatus;
 import ro.demo.usersbackend.entity.InventoryOrderStatus;
 import ro.demo.usersbackend.entity.LoadUnit;
 import ro.demo.usersbackend.entity.Location;
-import ro.demo.usersbackend.entity.PackagingUnitType;
-import ro.demo.usersbackend.entity.Reservation;
-import ro.demo.usersbackend.entity.RetrievalOrder;
-import ro.demo.usersbackend.entity.RetrievalOrderLine;
-import ro.demo.usersbackend.entity.RetrievalOrderLineStatus;
-import ro.demo.usersbackend.entity.RetrievalOrderStatus;
-import ro.demo.usersbackend.entity.StockAdjustment;
-import ro.demo.usersbackend.entity.StockAdjustmentReason;
 import ro.demo.usersbackend.entity.StockItem;
 import ro.demo.usersbackend.entity.StorageLocation;
 import ro.demo.usersbackend.entity.TransitLocation;
-import ro.demo.usersbackend.repository.ArticlePackagingUnitTypeRepository;
-import ro.demo.usersbackend.repository.ArticleRepository;
 import ro.demo.usersbackend.repository.InventoryOrderLineItemRepository;
 import ro.demo.usersbackend.repository.InventoryOrderLineRepository;
 import ro.demo.usersbackend.repository.InventoryOrderRepository;
 import ro.demo.usersbackend.repository.LoadUnitRepository;
 import ro.demo.usersbackend.repository.LocationRepository;
-import ro.demo.usersbackend.repository.PackagingUnitTypeRepository;
 import ro.demo.usersbackend.repository.ReservationRepository;
-import ro.demo.usersbackend.repository.StockAdjustmentRepository;
 import ro.demo.usersbackend.repository.StockItemRepository;
 
+// fluxul de inventar: create order -> linii planificate -> start linie (scan load unit)
+// -> articole scanate -> finish linie -> finish order
+// corectarea stocului dupa numarare se face in InventoryAdjustmentService
 @Service
 public class InventoryOrderService {
-	private static final Logger log = LoggerFactory.getLogger(InventoryOrderService.class);
 
-	private InventoryOrder findStartedOrder(Session session, Long orderId) {
-		InventoryOrder order = new InventoryOrderRepository(session).findById(orderId).orElseThrow(
-				() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Inventory order was not found: " + orderId));
-		if (order.getStatus() != InventoryOrderStatus.STARTED) {
-			throw new ResponseStatusException(HttpStatus.CONFLICT, "Inventory order is already finished.");
-		}
-		return order;
-	}
-
-	private LoadUnit findEligibleLoadUnit(Session session, String barcode) {
-		LoadUnit loadUnit = new LoadUnitRepository(session).findByBarcode(barcode).orElseThrow(
-				() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Load unit was not found: " + barcode));
-		if (loadUnit.getLocation() == null) {
-			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Load unit has no location: " + barcode);
-		}
-		if (loadUnit.getLocation() instanceof TransitLocation) {
-			throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-					"Load units in transit cannot be added to an inventory order: " + barcode);
-		}
-		return loadUnit;
-	}
-
-	// item-urile scanate pe linie, in forma request-ului
-	private List<ScannedInventoryItemRequest> scannedItemsOf(Session session, InventoryOrderLine line) {
-		return new InventoryOrderLineItemRepository(session).findByInventoryOrderLineId(line.getId()).stream()
-				.map(item -> new ScannedInventoryItemRequest(item.getArticleBarcode(), item.getArticleDescription(),
-						item.getPackagingUnitName(), item.getQuantity()))
-				.toList();
-	}
-
-	private ItemKey getItemKey(StockItem stockItem) {
-		ArticlePackagingUnitType articlePackaging = stockItem.getArticlePackagingUnitType();
-
-		return new ItemKey(articlePackaging.getArticle().getBarcode(),
-				articlePackaging.getPackagingUnitType().getName());
-	}
-
-	private Map<ItemKey, ScannedInventoryItemRequest> getScannedItems(List<ScannedInventoryItemRequest> items) {
-		Map<ItemKey, ScannedInventoryItemRequest> scannedItems = new LinkedHashMap<>();
-
-		for (ScannedInventoryItemRequest item : items) {
-			ItemKey key = new ItemKey(item.articleBarcode(), item.packagingUnitName());
-			ScannedInventoryItemRequest previous = scannedItems.get(key);
-
-			if (previous == null) {
-				scannedItems.put(key, item);
-			} else {
-				String description = previous.articleDescription() != null ? previous.articleDescription()
-						: item.articleDescription();
-
-				scannedItems.put(key, new ScannedInventoryItemRequest(item.articleBarcode(), description,
-						item.packagingUnitName(), previous.quantity() + item.quantity()));
-			}
-		}
-
-		return scannedItems;
-	}
-
-	private int getReservedQuantity(List<StockItem> stockItems) {
-		return stockItems.stream().filter(stockItem -> stockItem.getReservation() != null)
-				.mapToInt(StockItem::getQuantity).sum();
-	}
-
-	private void requeueActiveOrders(Session session, List<StockItem> stockItems) {
-		Set<RetrievalOrder> ordersToRequeue = new LinkedHashSet<>();
-		for (StockItem stockItem : stockItems) {
-			Reservation reservation = stockItem.getReservation();
-			if (reservation == null) {
-				continue;
-			}
-
-			RetrievalOrder order = reservation.getRetrievalOrderLine().getOrder();
-			if (order.getStatus() == RetrievalOrderStatus.ACTIVE) {
-				ordersToRequeue.add(order);
-			}
-		}
-
-		ReservationRepository reservationRepository = new ReservationRepository(session);
-		for (RetrievalOrder order : ordersToRequeue) {
-			List<Reservation> reservations = new ArrayList<>();
-			for (RetrievalOrderLine line : order.getLines()) {
-				for (Reservation reservation : line.getReservations()) {
-					reservation.getStockItem().setReservation(null);
-					reservations.add(reservation);
+	public InventoryOrderResponse createInventoryOrder(String requestedCode) {
+		String code = requestedCode.trim();
+		return new WithSessionAndTransaction<InventoryOrderResponse>() {
+			@Override
+			protected void executeBusinessLogic(Session session) {
+				InventoryOrderRepository orderRepository = new InventoryOrderRepository(session);
+				if (orderRepository.existsByCode(code)) {
+					throw new ResponseStatusException(HttpStatus.CONFLICT,
+							"Inventory order code already exists: " + code);
 				}
-				line.getReservations().clear();
-				line.setStatus(RetrievalOrderLineStatus.NEW);
+				InventoryOrder order = new InventoryOrder();
+				order.setCode(code);
+				order.setCreatedAt(LocalDateTime.now());
+				order.setReasonMessage("INVENTORY");
+				order.setStatus(InventoryOrderStatus.STARTED);
+				orderRepository.insert(order);
+				setReturnValue(toOrderResponse(session, order));
 			}
-
-			session.flush();
-			reservations.forEach(reservationRepository::delete);
-			order.setStatus(RetrievalOrderStatus.NEW);
-			log.warn("Released reservations for order {} after an inventory shortage; queued it for re-reservation.",
-					order.getOrderId());
-		}
+		}.run();
 	}
 
-	private void reconcileShortage(Session session, List<StockItem> stockItems, int countedQuantity, ItemKey key) {
-		StockItemRepository stockItemRepository = new StockItemRepository(session);
-		int remaining = countedQuantity;
-		for (StockItem stockItem : stockItems) {
-			if (stockItem.getReservation() == null) {
-				stockItemRepository.delete(stockItem);
-				continue;
+	public InventoryOrderResponse getStartedInventoryOrder(String code) {
+		return new WithSessionAndTransaction<InventoryOrderResponse>() {
+			@Override
+			protected void executeBusinessLogic(Session session) {
+				InventoryOrder order = new InventoryOrderRepository(session)
+						.findByCodeAndStatus(code, InventoryOrderStatus.STARTED)
+						.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+								"Started inventory order was not found: " + code));
+				setReturnValue(toOrderResponse(session, order));
 			}
-
-			int previousQuantity = stockItem.getQuantity();
-			int correctedQuantity = Math.min(previousQuantity, remaining);
-			stockItem.setQuantity(correctedQuantity);
-			remaining -= correctedQuantity;
-
-			RetrievalOrder order = stockItem.getReservation().getRetrievalOrderLine().getOrder();
-			log.warn(
-					"Inventory shortage for reserved order {} (status {}): article/package {} / {} corrected from {} to {}.",
-					order.getOrderId(), order.getStatus(), key.articleBarcode(), key.packagingUnitName(),
-					previousQuantity, correctedQuantity);
-		}
-	}
-
-	private InventoryOrderLine findStartedLine(Session session, Long orderId, Long lineId) {
-		findStartedOrder(session, orderId);
-		InventoryOrderLine line = new InventoryOrderLineRepository(session).findById(lineId)
-				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
-						"Inventory order line was not found: " + lineId));
-		if (!line.getInventoryOrder().getId().equals(orderId)) {
-			throw new ResponseStatusException(HttpStatus.NOT_FOUND,
-					"Inventory order line does not belong to this order.");
-		}
-		if (line.getStatus() != InventoryOrderLineStatus.STARTED) {
-			throw new ResponseStatusException(HttpStatus.CONFLICT, "Inventory order line is already finished.");
-		}
-		return line;
-	}
-
-	private InventoryOrderLineResponse toLineResponse(Session session, InventoryOrderLine line) {
-		return InventoryOrderLineResponse.from(line, scannedItemsOf(session, line));
-	}
-
-	private Map<ItemKey, Integer> getExpectedQuantities(List<StockItem> stockItems) {
-		Map<ItemKey, Integer> quantities = new LinkedHashMap<>();
-
-		for (StockItem stockItem : stockItems) {
-			ItemKey key = getItemKey(stockItem);
-			quantities.merge(key, stockItem.getQuantity(), Integer::sum);
-		}
-
-		return quantities;
-	}
-
-	private StockAdjustment createDifference(Session session, InventoryOrderLine line, ItemKey key,
-			ScannedInventoryItemRequest scanned, int expected, int counted, int difference) {
-		Article article = new ArticleRepository(session).findByBarcode(key.articleBarcode()).orElse(null);
-		PackagingUnitType packagingUnitType = new PackagingUnitTypeRepository(session)
-				.findByName(key.packagingUnitName()).orElse(null);
-		ArticlePackagingUnitType articlePackagingUnitType = new ArticlePackagingUnitTypeRepository(session)
-				.findByArticleBarcodeAndPackagingName(key.articleBarcode(), key.packagingUnitName()).orElse(null);
-
-		StockAdjustment inventoryDifference = new StockAdjustment();
-		inventoryDifference.setInventoryOrderLine(line);
-		inventoryDifference.setArticle(article);
-		inventoryDifference.setArticleBarcode(key.articleBarcode());
-		inventoryDifference.setArticleDescription(
-				scanned != null && scanned.articleDescription() != null ? scanned.articleDescription()
-						: article != null ? article.getDescription() : null);
-		inventoryDifference.setPackagingUnitType(packagingUnitType);
-		inventoryDifference.setArticlePackagingUnitType(articlePackagingUnitType);
-		inventoryDifference.setExpectedQuantity(expected);
-		inventoryDifference.setCountedQuantity(counted);
-		inventoryDifference.setDifferenceQuantity(difference);
-		inventoryDifference.setReasonMessage(StockAdjustmentReason.INVENTORY);
-
-		return inventoryDifference;
-	}
-
-	private void updateExistingStockItems(Session session, LoadUnit loadUnit, List<StockItem> stockItems,
-			Map<ItemKey, ScannedInventoryItemRequest> scannedItems) {
-		if (loadUnit == null) {
-			if (!scannedItems.isEmpty()) {
-				log.warn("Cannot update StockItems because load unit was not found.");
-			}
-			return;
-		}
-
-		StockItemRepository stockItemRepository = new StockItemRepository(session);
-		Map<ItemKey, List<StockItem>> itemsByKey = new LinkedHashMap<>();
-		for (StockItem stockItem : stockItems) {
-			itemsByKey.computeIfAbsent(getItemKey(stockItem), key -> new ArrayList<>()).add(stockItem);
-		}
-
-		Set<ItemKey> allItems = new LinkedHashSet<>(itemsByKey.keySet());
-		allItems.addAll(scannedItems.keySet());
-
-		for (ItemKey key : allItems) {
-			List<StockItem> existingItems = itemsByKey.getOrDefault(key, List.of());
-			ScannedInventoryItemRequest scanned = scannedItems.get(key);
-			int countedQuantity = scanned == null ? 0 : scanned.quantity();
-
-			int reservedQuantity = getReservedQuantity(existingItems);
-			if (countedQuantity < reservedQuantity) {
-				requeueActiveOrders(session, existingItems);
-				reservedQuantity = getReservedQuantity(existingItems);
-			}
-
-			if (countedQuantity < reservedQuantity) {
-				reconcileShortage(session, existingItems, countedQuantity, key);
-				continue;
-			}
-
-			existingItems.stream().filter(stockItem -> stockItem.getReservation() == null)
-					.forEach(stockItemRepository::delete);
-
-			int unreservedCountedQuantity = countedQuantity - reservedQuantity;
-			if (unreservedCountedQuantity <= 0) {
-				continue;
-			}
-
-			Optional<ArticlePackagingUnitType> articlePackagingUnitType = existingItems.stream()
-					.map(StockItem::getArticlePackagingUnitType).findFirst();
-			if (articlePackagingUnitType.isEmpty()) {
-				articlePackagingUnitType = new ArticlePackagingUnitTypeRepository(session)
-						.findByArticleBarcodeAndPackagingName(key.articleBarcode(), key.packagingUnitName());
-			}
-
-			if (articlePackagingUnitType.isPresent()) {
-				stockItemRepository
-						.insert(new StockItem(articlePackagingUnitType.get(), unreservedCountedQuantity, loadUnit));
-			} else {
-				log.warn("Skipping stock update for unknown article/package: {} / {}", key.articleBarcode(),
-						key.packagingUnitName());
-			}
-		}
-	}
-
-	private InventoryOrderResponse toOrderResponse(Session session, InventoryOrder order) {
-		return InventoryOrderResponse.from(order, new InventoryOrderLineRepository(session)
-				.findByInventoryOrderId(order.getId()).stream().map(line -> toLineResponse(session, line)).toList());
-	}
-
-	private void createInventoryAdjustments(Session session, InventoryOrderLine line) {
-		Map<ItemKey, ScannedInventoryItemRequest> scannedItems = getScannedItems(scannedItemsOf(session, line));
-		List<StockItem> stockItems = new StockItemRepository(session).findByLocation(line.getLocation());
-		Map<ItemKey, Integer> expectedQuantities = getExpectedQuantities(stockItems);
-		Set<ItemKey> allItems = new LinkedHashSet<>();
-		allItems.addAll(expectedQuantities.keySet());
-		allItems.addAll(scannedItems.keySet());
-
-		StockAdjustmentRepository adjustmentRepository = new StockAdjustmentRepository(session);
-		for (ItemKey key : allItems) {
-			int expected = expectedQuantities.getOrDefault(key, 0);
-			ScannedInventoryItemRequest scanned = scannedItems.get(key);
-			int counted = scanned == null ? 0 : scanned.quantity();
-			int difference = counted - expected;
-			if (difference != 0) {
-				adjustmentRepository
-						.insert(createDifference(session, line, key, scanned, expected, counted, difference));
-			}
-		}
-	}
-
-	// o linie NEW pe o locatie de depozit, la fel ca liniile planificate din
-	// Administration
-	private InventoryOrderLine insertPlannedLine(Session session, InventoryOrder order, Location location) {
-		InventoryOrderLine line = new InventoryOrderLine();
-		line.setInventoryOrder(order);
-		line.setLocation(location);
-		line.setLocationName(location.getName());
-		line.setStatus(InventoryOrderLineStatus.NEW);
-		line.setStockAdjustmentsCalculated(false);
-		line.setStockUpdated(false);
-		new InventoryOrderLineRepository(session).insert(line);
-		return line;
-	}
-
-	private void updateInventoryOrderLineStock(Session session, InventoryOrderLine line) {
-		LoadUnit loadUnit = findEligibleLoadUnit(session, line.getLoadUnitBarcode());
-		Map<ItemKey, ScannedInventoryItemRequest> scannedItems = getScannedItems(scannedItemsOf(session, line));
-		List<StockItem> stockItems = new StockItemRepository(session).findByLoadUnitOrderByIdAsc(loadUnit);
-		if (!stockItems.isEmpty()) {
-			for (Reservation reservation : new ReservationRepository(session).findByStockItemIn(stockItems)) {
-				reservation.getStockItem().setReservation(reservation);
-			}
-		}
-		updateExistingStockItems(session, loadUnit, stockItems, scannedItems);
+		}.run();
 	}
 
 	public InventoryOrderLineResponse createPlannedInventoryOrderLine(Long orderId, Integer locationId) {
@@ -437,6 +167,21 @@ public class InventoryOrderService {
 		}.run();
 	}
 
+	public InventoryOrderLineResponse finishInventoryOrderLine(Long orderId, Long lineId) {
+		return new WithSessionAndTransaction<InventoryOrderLineResponse>() {
+			@Override
+			protected void executeBusinessLogic(Session session) {
+				InventoryOrderLineRepository lineRepository = new InventoryOrderLineRepository(session);
+				InventoryOrderLine line = findStartedLine(session, orderId, lineId);
+				line.setStatus(InventoryOrderLineStatus.FINISHED);
+				line.setCompletedAt(LocalDateTime.now());
+				line = lineRepository.save(line);
+				applyCount(session, line);
+				setReturnValue(toLineResponse(session, lineRepository.save(line)));
+			}
+		}.run();
+	}
+
 	public InventoryOrderLineResponse finishEmptyInventoryOrderLine(Long orderId, Long lineId) {
 		return new WithSessionAndTransaction<InventoryOrderLineResponse>() {
 			@Override
@@ -467,16 +212,12 @@ public class InventoryOrderService {
 					line.setLoadUnitType(loadUnits.get(0).getType().name());
 					line.setLocationName(location.getName());
 				}
-				Map<ItemKey, Integer> expectedQuantities = getExpectedQuantities(
-						new StockItemRepository(session).findByLocation(line.getLocation()));
-				StockAdjustmentRepository adjustmentRepository = new StockAdjustmentRepository(session);
-				for (Map.Entry<ItemKey, Integer> expected : expectedQuantities.entrySet()) {
-					adjustmentRepository.insert(createDifference(session, line, expected.getKey(), null,
-							expected.getValue(), 0, -expected.getValue()));
-				}
+
+				StockAdjustmentService adjustments = new StockAdjustmentService();
+				adjustments.createMissingAdjustments(session, line);
 				for (LoadUnit missingLoadUnit : loadUnits) {
 					List<StockItem> missingStockItems = stockItemRepository.findByLoadUnitOrderByIdAsc(missingLoadUnit);
-					requeueActiveOrders(session, missingStockItems);
+					adjustments.requeueActiveOrders(session, missingStockItems);
 					if (!new ReservationRepository(session).findByStockItemIn(missingStockItems).isEmpty()) {
 						throw new ResponseStatusException(HttpStatus.CONFLICT,
 								"Cannot remove a missing load unit while it still has reservations.");
@@ -492,62 +233,6 @@ public class InventoryOrderService {
 				line.setStatus(InventoryOrderLineStatus.FINISHED);
 				line.setCompletedAt(LocalDateTime.now());
 				line.setStockAdjustmentsCalculated(true);
-				setReturnValue(toLineResponse(session, lineRepository.save(line)));
-			}
-		}.run();
-	}
-
-	public InventoryOrderResponse createInventoryOrder(String requestedCode) {
-		String code = requestedCode.trim();
-		return new WithSessionAndTransaction<InventoryOrderResponse>() {
-			@Override
-			protected void executeBusinessLogic(Session session) {
-				InventoryOrderRepository orderRepository = new InventoryOrderRepository(session);
-				if (orderRepository.existsByCode(code)) {
-					throw new ResponseStatusException(HttpStatus.CONFLICT,
-							"Inventory order code already exists: " + code);
-				}
-				InventoryOrder order = new InventoryOrder();
-				order.setCode(code);
-				order.setCreatedAt(LocalDateTime.now());
-				order.setReasonMessage("INVENTORY");
-				order.setStatus(InventoryOrderStatus.STARTED);
-				orderRepository.insert(order);
-				setReturnValue(toOrderResponse(session, order));
-			}
-		}.run();
-	}
-
-	public InventoryOrderResponse getStartedInventoryOrder(String code) {
-		return new WithSessionAndTransaction<InventoryOrderResponse>() {
-			@Override
-			protected void executeBusinessLogic(Session session) {
-				InventoryOrder order = new InventoryOrderRepository(session)
-						.findByCodeAndStatus(code, InventoryOrderStatus.STARTED)
-						.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
-								"Started inventory order was not found: " + code));
-				setReturnValue(toOrderResponse(session, order));
-			}
-		}.run();
-	}
-
-	public InventoryOrderLineResponse finishInventoryOrderLine(Long orderId, Long lineId) {
-		return new WithSessionAndTransaction<InventoryOrderLineResponse>() {
-			@Override
-			protected void executeBusinessLogic(Session session) {
-				InventoryOrderLineRepository lineRepository = new InventoryOrderLineRepository(session);
-				InventoryOrderLine line = findStartedLine(session, orderId, lineId);
-				line.setStatus(InventoryOrderLineStatus.FINISHED);
-				line.setCompletedAt(LocalDateTime.now());
-				line = lineRepository.save(line);
-				if (!line.isStockAdjustmentsCalculated()) {
-					createInventoryAdjustments(session, line);
-					line.setStockAdjustmentsCalculated(true);
-				}
-				if (!line.isStockUpdated()) {
-					updateInventoryOrderLineStock(session, line);
-					line.setStockUpdated(true);
-				}
 				setReturnValue(toLineResponse(session, lineRepository.save(line)));
 			}
 		}.run();
@@ -569,24 +254,16 @@ public class InventoryOrderService {
 							"Finish every load-unit line before finishing the inventory order.");
 				}
 
-				LocalDateTime now = LocalDateTime.now();
 				for (InventoryOrderLine line : lines) {
 					if (line.getLoadUnit() == null) {
 						continue;
 					}
-					if (!line.isStockAdjustmentsCalculated()) {
-						createInventoryAdjustments(session, line);
-						line.setStockAdjustmentsCalculated(true);
-					}
-					if (!line.isStockUpdated()) {
-						updateInventoryOrderLineStock(session, line);
-						line.setStockUpdated(true);
-					}
+					applyCount(session, line);
 					lineRepository.save(line);
 				}
 
 				order.setStatus(InventoryOrderStatus.FINISHED);
-				order.setFinishedAt(now);
+				order.setFinishedAt(LocalDateTime.now());
 				new InventoryOrderRepository(session).save(order);
 			}
 		}.run();
@@ -623,6 +300,85 @@ public class InventoryOrderService {
 		}.run();
 	}
 
-	private record ItemKey(String articleBarcode, String packagingUnitName) {
+	// diferentele si stocul se calculeaza o singura data per linie
+	private void applyCount(Session session, InventoryOrderLine line) {
+		StockAdjustmentService adjustments = new StockAdjustmentService();
+		List<ScannedInventoryItemRequest> scanned = scannedItemsOf(session, line);
+		if (!line.isStockAdjustmentsCalculated()) {
+			adjustments.createAdjustments(session, line, scanned);
+			line.setStockAdjustmentsCalculated(true);
+		}
+		if (!line.isStockUpdated()) {
+			adjustments.updateStock(session, findEligibleLoadUnit(session, line.getLoadUnitBarcode()), scanned);
+			line.setStockUpdated(true);
+		}
+	}
+
+	private InventoryOrder findStartedOrder(Session session, Long orderId) {
+		InventoryOrder order = new InventoryOrderRepository(session).findById(orderId).orElseThrow(
+				() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Inventory order was not found: " + orderId));
+		if (order.getStatus() != InventoryOrderStatus.STARTED) {
+			throw new ResponseStatusException(HttpStatus.CONFLICT, "Inventory order is already finished.");
+		}
+		return order;
+	}
+
+	private InventoryOrderLine findStartedLine(Session session, Long orderId, Long lineId) {
+		findStartedOrder(session, orderId);
+		InventoryOrderLine line = new InventoryOrderLineRepository(session).findById(lineId)
+				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+						"Inventory order line was not found: " + lineId));
+		if (!line.getInventoryOrder().getId().equals(orderId)) {
+			throw new ResponseStatusException(HttpStatus.NOT_FOUND,
+					"Inventory order line does not belong to this order.");
+		}
+		if (line.getStatus() != InventoryOrderLineStatus.STARTED) {
+			throw new ResponseStatusException(HttpStatus.CONFLICT, "Inventory order line is already finished.");
+		}
+		return line;
+	}
+
+	private LoadUnit findEligibleLoadUnit(Session session, String barcode) {
+		LoadUnit loadUnit = new LoadUnitRepository(session).findByBarcode(barcode).orElseThrow(
+				() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Load unit was not found: " + barcode));
+		if (loadUnit.getLocation() == null) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Load unit has no location: " + barcode);
+		}
+		if (loadUnit.getLocation() instanceof TransitLocation) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+					"Load units in transit cannot be added to an inventory order: " + barcode);
+		}
+		return loadUnit;
+	}
+
+	// o linie NEW pe o locatie de depozit, la fel ca liniile planificate din
+	// Administration
+	private InventoryOrderLine insertPlannedLine(Session session, InventoryOrder order, Location location) {
+		InventoryOrderLine line = new InventoryOrderLine();
+		line.setInventoryOrder(order);
+		line.setLocation(location);
+		line.setLocationName(location.getName());
+		line.setStatus(InventoryOrderLineStatus.NEW);
+		line.setStockAdjustmentsCalculated(false);
+		line.setStockUpdated(false);
+		new InventoryOrderLineRepository(session).insert(line);
+		return line;
+	}
+
+	// item-urile scanate pe linie, in forma request-ului
+	private List<ScannedInventoryItemRequest> scannedItemsOf(Session session, InventoryOrderLine line) {
+		return new InventoryOrderLineItemRepository(session).findByInventoryOrderLineId(line.getId()).stream()
+				.map(item -> new ScannedInventoryItemRequest(item.getArticleBarcode(), item.getArticleDescription(),
+						item.getPackagingUnitName(), item.getQuantity()))
+				.toList();
+	}
+
+	private InventoryOrderLineResponse toLineResponse(Session session, InventoryOrderLine line) {
+		return InventoryOrderLineResponse.from(line, scannedItemsOf(session, line));
+	}
+
+	private InventoryOrderResponse toOrderResponse(Session session, InventoryOrder order) {
+		return InventoryOrderResponse.from(order, new InventoryOrderLineRepository(session)
+				.findByInventoryOrderId(order.getId()).stream().map(line -> toLineResponse(session, line)).toList());
 	}
 }

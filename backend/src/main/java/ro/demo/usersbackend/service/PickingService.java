@@ -1,6 +1,5 @@
 package ro.demo.usersbackend.service;
 
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -16,11 +15,6 @@ import ro.demo.usersbackend.core.persistence.WithSessionAndTransaction;
 import ro.demo.usersbackend.dto.PickingLineResponse;
 import ro.demo.usersbackend.dto.PickingOrderResponse;
 import ro.demo.usersbackend.dto.PickingStepResponse;
-import ro.demo.usersbackend.entity.ArticlePackagingUnitType;
-import ro.demo.usersbackend.entity.InventoryOrder;
-import ro.demo.usersbackend.entity.InventoryOrderLine;
-import ro.demo.usersbackend.entity.InventoryOrderLineStatus;
-import ro.demo.usersbackend.entity.InventoryOrderStatus;
 import ro.demo.usersbackend.entity.LoadUnit;
 import ro.demo.usersbackend.entity.LoadUnitType;
 import ro.demo.usersbackend.entity.Location;
@@ -29,17 +23,11 @@ import ro.demo.usersbackend.entity.RetrievalOrder;
 import ro.demo.usersbackend.entity.RetrievalOrderLine;
 import ro.demo.usersbackend.entity.RetrievalOrderLineStatus;
 import ro.demo.usersbackend.entity.RetrievalOrderStatus;
-import ro.demo.usersbackend.entity.StockAdjustment;
-import ro.demo.usersbackend.entity.StockAdjustmentReason;
 import ro.demo.usersbackend.entity.StockItem;
-import ro.demo.usersbackend.repository.InventoryOrderLineRepository;
-import ro.demo.usersbackend.repository.InventoryOrderRepository;
 import ro.demo.usersbackend.repository.LoadUnitRepository;
 import ro.demo.usersbackend.repository.LocationRepository;
-import ro.demo.usersbackend.repository.ReservationRepository;
 import ro.demo.usersbackend.repository.RetrievalOrderLineRepository;
 import ro.demo.usersbackend.repository.RetrievalOrderRepository;
-import ro.demo.usersbackend.repository.StockAdjustmentRepository;
 import ro.demo.usersbackend.repository.StockItemRepository;
 
 // toata logica statiei de picking, pe entitati
@@ -303,7 +291,7 @@ public class PickingService {
 					}
 					LoadUnit tote = item.getLoadUnit();
 					RetrievalOrder order = item.getReservation().getRetrievalOrderLine().getOrder();
-					saveStockAdjustment(session, item, found, reason);
+					new StockAdjustmentService().saveForStockItem(session, item, found, reason);
 					log.warn("Picking: error {} for stock item {} ({}) in {}: found {} of {}", reason, stockItemId,
 							item.getArticlePackagingUnitType().getArticle().getDescription(), tote.getBarcode(), found,
 							item.getQuantity());
@@ -312,11 +300,7 @@ public class PickingService {
 						item.setQuantity(found);
 						moveItemToBox(session, stockItemId, boxBarcode);
 					} else {
-						Reservation reservation = item.getReservation();
-						reservation.getRetrievalOrderLine().getReservations().remove(reservation);
-						item.setReservation(null);
-						new ReservationRepository(session).delete(reservation);
-						new StockItemRepository(session).delete(item);
+						new StockAdjustmentService().deleteWithReservation(session, item);
 						log.info("Picking: stock item {} deleted, nothing was found", stockItemId);
 						sendToteIfEmpty(session, tote);
 					}
@@ -331,45 +315,6 @@ public class PickingService {
 			}
 			throw e;
 		}
-	}
-
-	// aceeasi inregistrare ca la inventar: o verificare pe tote si diferenta gasita
-	// motivul vine de la ecran: DAMAGED sau MISSING
-	public void saveStockAdjustment(Session session, StockItem item, int found, String reason) {
-		LocalDateTime now = LocalDateTime.now();
-		InventoryOrder inventoryOrder = new InventoryOrder();
-		inventoryOrder.setCreatedAt(now);
-		inventoryOrder.setReasonMessage(reason);
-		inventoryOrder.setCode("PICKING-" + item.getId() + "-" + System.currentTimeMillis());
-		inventoryOrder.setStatus(InventoryOrderStatus.FINISHED);
-		inventoryOrder.setFinishedAt(now);
-		inventoryOrder = new InventoryOrderRepository(session).save(inventoryOrder);
-
-		InventoryOrderLine inventoryOrderLine = new InventoryOrderLine();
-		inventoryOrderLine.setInventoryOrder(inventoryOrder);
-		inventoryOrderLine.setLoadUnit(item.getLoadUnit());
-		inventoryOrderLine.setLoadUnitBarcode(item.getLoadUnit().getBarcode());
-		inventoryOrderLine.setLoadUnitType(item.getLoadUnit().getType().toString());
-		inventoryOrderLine.setLocation(item.getLoadUnit().getLocation());
-		inventoryOrderLine.setLocationName(
-				item.getLoadUnit().getLocation() == null ? null : item.getLoadUnit().getLocation().getName());
-		inventoryOrderLine.setStatus(InventoryOrderLineStatus.FINISHED);
-		inventoryOrderLine.setCompletedAt(now);
-		inventoryOrderLine = new InventoryOrderLineRepository(session).save(inventoryOrderLine);
-
-		ArticlePackagingUnitType packaging = item.getArticlePackagingUnitType();
-		StockAdjustment adjustment = new StockAdjustment();
-		adjustment.setInventoryOrderLine(inventoryOrderLine);
-		adjustment.setArticle(packaging.getArticle());
-		adjustment.setArticleBarcode(packaging.getArticle().getBarcode());
-		adjustment.setArticleDescription(packaging.getArticle().getDescription());
-		adjustment.setArticlePackagingUnitType(packaging);
-		adjustment.setPackagingUnitType(packaging.getPackagingUnitType());
-		adjustment.setExpectedQuantity(item.getQuantity());
-		adjustment.setCountedQuantity(found);
-		adjustment.setDifferenceQuantity(found - item.getQuantity());
-		adjustment.setReasonMessage(StockAdjustmentReason.valueOf(reason));
-		new StockAdjustmentRepository(session).save(adjustment);
 	}
 
 	// daca tote-ul din care am luat a ramas gol, il trimitem la EMPTY_TOTES ca sa

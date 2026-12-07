@@ -20,7 +20,6 @@ import ro.demo.usersbackend.dto.QualityCheckToteResponse;
 import ro.demo.usersbackend.entity.ArticlePackagingUnitType;
 import ro.demo.usersbackend.entity.LoadUnit;
 import ro.demo.usersbackend.entity.Location;
-import ro.demo.usersbackend.entity.Reservation;
 import ro.demo.usersbackend.entity.RetrievalOrder;
 import ro.demo.usersbackend.entity.RetrievalOrderStatus;
 import ro.demo.usersbackend.entity.StockAdjustmentReason;
@@ -29,8 +28,6 @@ import ro.demo.usersbackend.entity.TransportOrder;
 import ro.demo.usersbackend.entity.TransportOrderStatus;
 import ro.demo.usersbackend.repository.LoadUnitRepository;
 import ro.demo.usersbackend.repository.LocationRepository;
-import ro.demo.usersbackend.repository.ReservationRepository;
-import ro.demo.usersbackend.repository.StockItemRepository;
 import ro.demo.usersbackend.repository.TransportOrderRepository;
 import ro.demo.usersbackend.server.mfs.StationControl;
 import ro.demo.usersbackend.server.mfs.ToteColors;
@@ -40,11 +37,8 @@ import ro.demo.usersbackend.server.reservation.ReservationService;
 public class QualityCheckService {
 	private static final Logger log = LoggerFactory.getLogger(DataController.class);
 
-	PickingService pickingService;
-
 	public QualityCheckService(PickingService pickingService) {
 		super();
-		this.pickingService = pickingService;
 	}
 
 	public QualityCheckToteResponse getLoadUnit() {
@@ -109,7 +103,7 @@ public class QualityCheckService {
 								"Stock item " + item.getId() + " has only " + item.getQuantity() + ", cannot declare "
 										+ -difference.get(item.getId()) + " missing");
 					}
-					pickingService.saveStockAdjustment(session, item, newQuantity,
+					new StockAdjustmentService().saveForStockItem(session, item, newQuantity,
 							StockAdjustmentReason.MISSING.name());
 					if (newQuantity > 0) {
 						item.setQuantity(newQuantity);
@@ -157,14 +151,7 @@ public class QualityCheckService {
 	}
 
 	private void deleteStockItem(Session session, LoadUnit loadUnit, StockItem item) {
-		Reservation reservation = item.getReservation();
-		if (reservation != null) {
-			reservation.getRetrievalOrderLine().getReservations().remove(reservation);
-			item.setReservation(null);
-			new ReservationRepository(session).delete(reservation);
-		}
-		loadUnit.getStockItems().remove(item);
-		new StockItemRepository(session).delete(item);
+		new StockAdjustmentService().deleteWithReservation(session, item);
 		log.info("QC: stock item {} deleted from tote {}, all of it is missing", item.getId(), loadUnit.getBarcode());
 	}
 
