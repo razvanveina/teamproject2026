@@ -20,6 +20,7 @@ import ro.demo.usersbackend.dto.QualityCheckToteResponse;
 import ro.demo.usersbackend.entity.ArticlePackagingUnitType;
 import ro.demo.usersbackend.entity.LoadUnit;
 import ro.demo.usersbackend.entity.Location;
+import ro.demo.usersbackend.entity.Reservation;
 import ro.demo.usersbackend.entity.RetrievalOrder;
 import ro.demo.usersbackend.entity.RetrievalOrderStatus;
 import ro.demo.usersbackend.entity.StockAdjustmentReason;
@@ -28,6 +29,8 @@ import ro.demo.usersbackend.entity.TransportOrder;
 import ro.demo.usersbackend.entity.TransportOrderStatus;
 import ro.demo.usersbackend.repository.LoadUnitRepository;
 import ro.demo.usersbackend.repository.LocationRepository;
+import ro.demo.usersbackend.repository.ReservationRepository;
+import ro.demo.usersbackend.repository.StockItemRepository;
 import ro.demo.usersbackend.repository.TransportOrderRepository;
 import ro.demo.usersbackend.server.reservation.ReservationService;
 import ro.demo.usersbackend.server.mfs.StationControl;
@@ -48,7 +51,8 @@ public class QualityCheckService {
 
 			@Override
 			protected void executeBusinessLogic(Session session) {
-				setReturnValue(toResponse(getLoadUnit(session)));
+				LoadUnit loadUnit = getLoadUnit(session);
+				setReturnValue(loadUnit == null ? null : toResponse(loadUnit));
 			}
 		}.run();
 	}
@@ -56,13 +60,16 @@ public class QualityCheckService {
 	private QualityCheckToteResponse toResponse(LoadUnit loadUnit) {
 		List<QualityCheckStockItemResponse> stockItems = new ArrayList<>();
 		for (StockItem stockItem : loadUnit.getStockItems()) {
+			Long reservationId = null;
 			String retrievalOrderId = null;
 			if (stockItem.getReservation() != null) {
+				reservationId = stockItem.getReservation().getId();
 				retrievalOrderId = stockItem.getReservation().getRetrievalOrderLine().getOrder().getOrderId();
 			}
 			ArticlePackagingUnitType packaging = stockItem.getArticlePackagingUnitType();
 			stockItems.add(new QualityCheckStockItemResponse(stockItem.getId(), packaging.getArticle().getDescription(),
-					stockItem.getQuantity(), packaging.getPackagingUnitType().getName(), retrievalOrderId));
+					stockItem.getQuantity(), packaging.getPackagingUnitType().getName(), reservationId,
+					retrievalOrderId));
 		}
 		return new QualityCheckToteResponse(loadUnit.getBarcode(), stockItems);
 	}
@@ -90,14 +97,18 @@ public class QualityCheckService {
 				RetrievalOrder order = loadUnit.getStockItems().get(0).getReservation().getRetrievalOrderLine()
 						.getOrder();
 
-				for (StockItem item : loadUnit.getStockItems()) {
+				for (StockItem item : new ArrayList<>(loadUnit.getStockItems())) {
 					if (!difference.containsKey(item.getId())) {
 						continue;
 					}
 
 					int newQuantity = item.getQuantity() + difference.get(item.getId());
 					pickingService.saveStockAdjustment(session, item, newQuantity, StockAdjustmentReason.MISSING.name());
-					item.setQuantity(newQuantity);
+					if (newQuantity > 0) {
+						item.setQuantity(newQuantity);
+					} else {
+						deleteStockItem(session, loadUnit, item);
+					}
 				}
 
 				ReservationService reservationService = new ReservationService();
@@ -112,6 +123,18 @@ public class QualityCheckService {
 				}
 			}
 		}.run();
+	}
+
+	private void deleteStockItem(Session session, LoadUnit loadUnit, StockItem item) {
+		Reservation reservation = item.getReservation();
+		if (reservation != null) {
+			reservation.getRetrievalOrderLine().getReservations().remove(reservation);
+			item.setReservation(null);
+			new ReservationRepository(session).delete(reservation);
+		}
+		loadUnit.getStockItems().remove(item);
+		new StockItemRepository(session).delete(item);
+		log.info("QC: stock item {} deleted from tote {}, all of it is missing", item.getId(), loadUnit.getBarcode());
 	}
 
 	private LoadUnit getLoadUnit(Session session) {

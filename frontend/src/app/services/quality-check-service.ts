@@ -8,6 +8,7 @@ export interface QualityCheckStockItem {
     articleDescription: string;
     quantity: number;
     packagingTypeName: string;
+    reservationId: number | null;
     retrievalOrderId: string | null;
 }
 

@@ -10,6 +10,7 @@
                         <th>Article</th>
                         <th>Quantity</th>
                         <th>Packaging type</th>
+                        <th>Reservation ID</th>
                         <th>Retrieval order</th>
                     </tr>
                 </thead>
@@ -20,6 +21,7 @@
                         <td>{{ stockItem.articleDescription }}</td>
                         <td>{{ stockItem.quantity }}</td>
                         <td>{{ stockItem.packagingTypeName }}</td>
+                        <td>{{ stockItem.reservationId ?? '-' }}</td>
                         <td>{{ stockItem.retrievalOrderId ?? '-' }}</td>
                     </tr>
                     }

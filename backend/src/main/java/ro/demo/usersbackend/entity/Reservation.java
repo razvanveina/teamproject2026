@@ -40,6 +40,10 @@ public class Reservation {
 		this.retrievalOrderLine = retrievalOrderLine;
 	}
 
+	public Long getId() {
+		return id;
+	}
+
 	public StockItem getStockItem() {
 		return stockItem;
 	}
