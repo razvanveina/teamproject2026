@@ -20,7 +20,8 @@ import ro.demo.usersbackend.repository.LocationRepository;
 import ro.demo.usersbackend.server.mfs.StationControl;
 import ro.demo.usersbackend.server.process.AbstractProcess;
 
-// un tote cu marfa lipsa ramane in QC pana cand orderul lui e rezervat din nou, dupa pleaca spre PTTT
+// un tote cu marfa lipsa ramane in QC pana cand orderul lui e rezervat din nou, dupa pleaca spre PTTS ca sursa
+// si se repickuieste impreuna cu marfa lipsa in tote-ul gol din PTTT
 public class QualityCheckReleaseProcess extends AbstractProcess {
 	private static final Logger log = LogManager.getLogger(QualityCheckReleaseProcess.class);
 
@@ -34,7 +35,7 @@ public class QualityCheckReleaseProcess extends AbstractProcess {
 			boolean isReadyToLeave = new WithSessionAndTransaction<Boolean>() {
 				@Override
 				protected void executeBusinessLogic(Session session) {
-					setReturnValue(sendToPickingZoneIfReserved(session));
+					setReturnValue(sendToPickingStationIfReserved(session));
 				}
 			}.run();
 
@@ -46,7 +47,7 @@ public class QualityCheckReleaseProcess extends AbstractProcess {
 		}
 	}
 
-	private boolean sendToPickingZoneIfReserved(Session session) {
+	private boolean sendToPickingStationIfReserved(Session session) {
 		List<LoadUnit> totesAtQc = new LoadUnitRepository(session).findByLocationName(Constants.QC);
 		if (totesAtQc.isEmpty()) {
 			return false;
@@ -64,16 +65,14 @@ public class QualityCheckReleaseProcess extends AbstractProcess {
 			return false;
 		}
 
-		String pickingZone = Constants.PTTT_POINTS
-				.get(Constants.PTTS_POINTS.indexOf(order.getPickingLocation().getName()));
-		LocationRepository locationRepository = new LocationRepository(session);
-		Location qc = locationRepository.findByName(Constants.QC).orElseThrow();
-		Location target = locationRepository.findByName(pickingZone).orElseThrow();
+		Location pickingStation = order.getPickingLocation();
+		Location qc = new LocationRepository(session).findByName(Constants.QC).orElseThrow();
 
 		finishActiveTransportOrders(session, tote);
-		session.persist(new TransportOrder(qc, target, TransportOrderStatus.ACTIVE, tote));
-		log.info("QC: order {} reserved again, tote {} goes to {}", order.getOrderId(), tote.getBarcode(),
-				pickingZone);
+		tote.setShippingOrder(null);
+		session.persist(new TransportOrder(qc, pickingStation, TransportOrderStatus.ACTIVE, tote));
+		log.info("QC: order {} reserved again, tote {} goes to {} as source", order.getOrderId(), tote.getBarcode(),
+				pickingStation.getName());
 		return true;
 	}
 
