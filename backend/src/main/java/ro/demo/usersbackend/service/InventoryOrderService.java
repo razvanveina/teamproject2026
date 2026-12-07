@@ -9,8 +9,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 import org.hibernate.Hibernate;
 import org.hibernate.Session;
@@ -34,7 +32,6 @@ import ro.demo.usersbackend.entity.InventoryOrderLineItem;
 import ro.demo.usersbackend.entity.InventoryOrderLineStatus;
 import ro.demo.usersbackend.entity.InventoryOrderStatus;
 import ro.demo.usersbackend.entity.LoadUnit;
-import ro.demo.usersbackend.entity.LoadUnitType;
 import ro.demo.usersbackend.entity.Location;
 import ro.demo.usersbackend.entity.PackagingUnitType;
 import ro.demo.usersbackend.entity.Reservation;
@@ -62,7 +59,6 @@ import ro.demo.usersbackend.repository.StockItemRepository;
 @Service
 public class InventoryOrderService {
 	private static final Logger log = LoggerFactory.getLogger(InventoryOrderService.class);
-	private static final Pattern INVENTORY_ORDER_CODE_PATTERN = Pattern.compile("IO-(\\d{4})");
 
 	private InventoryOrder findStartedOrder(Session session, Long orderId) {
 		InventoryOrder order = new InventoryOrderRepository(session).findById(orderId).orElseThrow(
@@ -92,12 +88,6 @@ public class InventoryOrderService {
 				.map(item -> new ScannedInventoryItemRequest(item.getArticleBarcode(), item.getArticleDescription(),
 						item.getPackagingUnitName(), item.getQuantity()))
 				.toList();
-	}
-
-	private List<StockItem> getLocationStockItems(Session session, Location location) {
-		StockItemRepository stockItemRepository = new StockItemRepository(session);
-		return new LoadUnitRepository(session).findByLocationOrderByIdAsc(location).stream()
-				.flatMap(loadUnit -> stockItemRepository.findByLoadUnitOrderByIdAsc(loadUnit).stream()).toList();
 	}
 
 	private ItemKey getItemKey(StockItem stockItem) {
@@ -189,43 +179,6 @@ public class InventoryOrderService {
 		}
 	}
 
-	private LoadUnit createPalletAt(Session session, String barcode, Location location) {
-		LoadUnitRepository loadUnitRepository = new LoadUnitRepository(session);
-		Location in = new LocationRepository(session).findByName(Constants.IN).orElseThrow(
-				() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Cannot find location " + Constants.IN));
-		for (LoadUnit old : loadUnitRepository.findByLocationOrderByIdAsc(location)) {
-			old.setLocation(in);
-		}
-		session.flush();
-
-		LoadUnit created = new LoadUnit();
-		created.setBarcode(barcode);
-		created.setType(LoadUnitType.PALLET);
-		created.setLocation(location);
-		loadUnitRepository.insert(created);
-		return created;
-	}
-
-	private ArticlePackagingUnitType findArticlePackagingUnitType(Session session, Article article,
-			PackagingUnitType packagingUnitType) {
-		if (article == null || packagingUnitType == null) {
-			return null;
-		}
-
-		return new ArticlePackagingUnitTypeRepository(session)
-				.findByArticleAndPackagingUnitType(article, packagingUnitType).orElse(null);
-	}
-
-	private Optional<ArticlePackagingUnitType> findArticlePackagingUnitType(Session session, ItemKey key) {
-		ArticlePackagingUnitTypeRepository articlePackagingUnitTypeRepository = new ArticlePackagingUnitTypeRepository(
-				session);
-		PackagingUnitTypeRepository packagingUnitTypeRepository = new PackagingUnitTypeRepository(session);
-		return new ArticleRepository(session).findByBarcode(key.articleBarcode())
-				.flatMap(article -> packagingUnitTypeRepository.findByName(key.packagingUnitName())
-						.flatMap(packagingUnitType -> articlePackagingUnitTypeRepository
-								.findByArticleAndPackagingUnitType(article, packagingUnitType)));
-	}
-
 	private InventoryOrderLine findStartedLine(Session session, Long orderId, Long lineId) {
 		findStartedOrder(session, orderId);
 		InventoryOrderLine line = new InventoryOrderLineRepository(session).findById(lineId)
@@ -242,13 +195,7 @@ public class InventoryOrderService {
 	}
 
 	private InventoryOrderLineResponse toLineResponse(Session session, InventoryOrderLine line) {
-		List<ScannedInventoryItemRequest> items = scannedItemsOf(session, line);
-		Long loadUnitId = line.getLoadUnit() == null ? null : line.getLoadUnit().getId();
-		Long locationId = line.getLocation() == null ? null : (long) line.getLocation().getId();
-		String locationName = line.getLocationName() != null ? line.getLocationName()
-				: line.getLocation() == null ? null : line.getLocation().getName();
-		return new InventoryOrderLineResponse(line.getId(), locationId, loadUnitId, line.getLoadUnitBarcode(),
-				line.getLoadUnitType(), locationName, line.getStatus().name(), items);
+		return InventoryOrderLineResponse.from(line, scannedItemsOf(session, line));
 	}
 
 	private Map<ItemKey, Integer> getExpectedQuantities(List<StockItem> stockItems) {
@@ -267,8 +214,8 @@ public class InventoryOrderService {
 		Article article = new ArticleRepository(session).findByBarcode(key.articleBarcode()).orElse(null);
 		PackagingUnitType packagingUnitType = new PackagingUnitTypeRepository(session)
 				.findByName(key.packagingUnitName()).orElse(null);
-		ArticlePackagingUnitType articlePackagingUnitType = findArticlePackagingUnitType(session, article,
-				packagingUnitType);
+		ArticlePackagingUnitType articlePackagingUnitType = new ArticlePackagingUnitTypeRepository(session)
+				.findByArticleBarcodeAndPackagingName(key.articleBarcode(), key.packagingUnitName()).orElse(null);
 
 		StockAdjustment inventoryDifference = new StockAdjustment();
 		inventoryDifference.setInventoryOrderLine(line);
@@ -332,7 +279,8 @@ public class InventoryOrderService {
 			Optional<ArticlePackagingUnitType> articlePackagingUnitType = existingItems.stream()
 					.map(StockItem::getArticlePackagingUnitType).findFirst();
 			if (articlePackagingUnitType.isEmpty()) {
-				articlePackagingUnitType = findArticlePackagingUnitType(session, key);
+				articlePackagingUnitType = new ArticlePackagingUnitTypeRepository(session)
+						.findByArticleBarcodeAndPackagingName(key.articleBarcode(), key.packagingUnitName());
 			}
 
 			if (articlePackagingUnitType.isPresent()) {
@@ -346,15 +294,13 @@ public class InventoryOrderService {
 	}
 
 	private InventoryOrderResponse toOrderResponse(Session session, InventoryOrder order) {
-		List<InventoryOrderLineResponse> lines = new InventoryOrderLineRepository(session)
-				.findByInventoryOrderId(order.getId()).stream().map(line -> toLineResponse(session, line)).toList();
-		return new InventoryOrderResponse(order.getId(), order.getCode(), order.getCreatedAt(), order.getFinishedAt(),
-				order.getStatus().name(), lines);
+		return InventoryOrderResponse.from(order, new InventoryOrderLineRepository(session)
+				.findByInventoryOrderId(order.getId()).stream().map(line -> toLineResponse(session, line)).toList());
 	}
 
 	private void createInventoryAdjustments(Session session, InventoryOrderLine line) {
 		Map<ItemKey, ScannedInventoryItemRequest> scannedItems = getScannedItems(scannedItemsOf(session, line));
-		List<StockItem> stockItems = getLocationStockItems(session, line.getLocation());
+		List<StockItem> stockItems = new StockItemRepository(session).findByLocation(line.getLocation());
 		Map<ItemKey, Integer> expectedQuantities = getExpectedQuantities(stockItems);
 		Set<ItemKey> allItems = new LinkedHashSet<>();
 		allItems.addAll(expectedQuantities.keySet());
@@ -397,18 +343,6 @@ public class InventoryOrderService {
 			}
 		}
 		updateExistingStockItems(session, loadUnit, stockItems, scannedItems);
-	}
-
-	private String generateInventoryOrderCode(Session session) {
-		int highest = 0;
-		for (String code : session.createNamedQuery(InventoryOrder.CODES_LIKE, String.class)
-				.setParameter("pattern", "IO-____").getResultList()) {
-			Matcher matcher = INVENTORY_ORDER_CODE_PATTERN.matcher(code);
-			if (matcher.matches()) {
-				highest = Math.max(highest, Integer.parseInt(matcher.group(1)));
-			}
-		}
-		return String.format(Constants.INVENTORY_ORDER_CODE, highest + 1);
 	}
 
 	public InventoryOrderLineResponse createPlannedInventoryOrderLine(Long orderId, Integer locationId) {
@@ -455,7 +389,8 @@ public class InventoryOrderService {
 							"The current inventory line must have a non-transit location.");
 				}
 				LoadUnit foundLoadUnit = new LoadUnitRepository(session).findByBarcode(request.loadUnitBarcode())
-						.orElseGet(() -> createPalletAt(session, request.loadUnitBarcode(), location));
+						.orElseGet(() -> new LoadUnitService().createPalletAt(session, request.loadUnitBarcode(),
+								location));
 				LoadUnit loadUnit = findEligibleLoadUnit(session, foundLoadUnit.getBarcode());
 				if (loadUnit.getLocation().getId() != location.getId()) {
 					throw new ResponseStatusException(HttpStatus.CONFLICT, "Load unit " + loadUnit.getBarcode()
@@ -533,7 +468,7 @@ public class InventoryOrderService {
 					line.setLocationName(location.getName());
 				}
 				Map<ItemKey, Integer> expectedQuantities = getExpectedQuantities(
-						getLocationStockItems(session, location));
+						new StockItemRepository(session).findByLocation(line.getLocation()));
 				StockAdjustmentRepository adjustmentRepository = new StockAdjustmentRepository(session);
 				for (Map.Entry<ItemKey, Integer> expected : expectedQuantities.entrySet()) {
 					adjustmentRepository.insert(createDifference(session, line, expected.getKey(), null,
@@ -672,7 +607,7 @@ public class InventoryOrderService {
 				Collections.shuffle(occupied);
 
 				InventoryOrder order = new InventoryOrder();
-				order.setCode(generateInventoryOrderCode(session));
+				order.setCode(new InventoryOrderRepository(session).nextCode());
 				order.setCreatedAt(LocalDateTime.now());
 				order.setReasonMessage("INVENTORY");
 				order.setStatus(InventoryOrderStatus.STARTED);

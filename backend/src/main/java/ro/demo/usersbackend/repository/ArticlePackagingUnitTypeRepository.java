@@ -29,4 +29,12 @@ public class ArticlePackagingUnitTypeRepository extends BaseRepository<ArticlePa
 		return session.createNamedQuery(ArticlePackagingUnitType.BY_ARTICLE_BARCODES, ArticlePackagingUnitType.class)
 				.setParameter("barcodes", barcodes).list();
 	}
+
+	public Optional<ArticlePackagingUnitType> findByArticleBarcodeAndPackagingName(String articleBarcode,
+			String packagingUnitName) {
+		return session
+				.createNamedQuery(ArticlePackagingUnitType.BY_ARTICLE_BARCODE_AND_PACK_NAME,
+						ArticlePackagingUnitType.class)
+				.setParameter("barcode", articleBarcode).setParameter("pack", packagingUnitName).uniqueResultOptional();
+	}
 }

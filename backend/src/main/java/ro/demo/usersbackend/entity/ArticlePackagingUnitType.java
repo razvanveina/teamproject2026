@@ -20,13 +20,16 @@ import jakarta.persistence.ManyToOne;
 		@NamedQuery(name = "ArticlePackagingUnitType.findByArticleBarcodeIn", //
 				query = "from ArticlePackagingUnitType a where a.article.barcode in :barcodes"), //
 		@NamedQuery(name = "ArticlePackagingUnitType.findSingleUnitByArticle", //
-				query = "from ArticlePackagingUnitType a where a.article = :article and a.packagingUnitType.quantity = 1 order by a.id")//
+				query = "from ArticlePackagingUnitType a where a.article = :article and a.packagingUnitType.quantity = 1 order by a.id"),
+		@NamedQuery(name = "ArticlePackagingUnitType.findByArticleBarcodeAndPackName", //
+				query = "from ArticlePackagingUnitType a where a.article.barcode = :barcode and a.packagingUnitType.name = :pack"), ////
 })
 public class ArticlePackagingUnitType {
 	public static final String BY_ARTICLE_AND_PACK = "ArticlePackagingUnitType.findByArticleAndPackagingUnitType";
 	public static final String BY_BARCODE = "ArticlePackagingUnitType.findByBarcode";
 	public static final String BY_ARTICLE_BARCODES = "ArticlePackagingUnitType.findByArticleBarcodeIn";
 	public static final String SINGLE_UNIT_BY_ARTICLE = "ArticlePackagingUnitType.findSingleUnitByArticle";
+	public static final String BY_ARTICLE_BARCODE_AND_PACK_NAME = "ArticlePackagingUnitType.findByArticleBarcodeAndPackName";
 
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)

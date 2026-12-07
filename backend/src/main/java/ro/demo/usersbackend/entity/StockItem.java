@@ -28,7 +28,9 @@ import jakarta.persistence.ManyToOne;
 						+ " and s.loadUnit.barcode <> :ignore and s.reservation.retrievalOrderLine.order.id = :orderId"),
 		@NamedQuery(name = StockItem.FIND_FREE_IN_STORAGE, //
 				query = "select s from StockItem s join s.loadUnit u join u.location l"
-						+ " where s.reservation is null and type(l) = StorageLocation") })
+						+ " where s.reservation is null and type(l) = StorageLocation"),
+		@NamedQuery(name = StockItem.FIND_BY_LOCATION, //
+				query = "select s from StockItem s where s.loadUnit.location = :location order by s.loadUnit.id, s.id") })
 public class StockItem {
 
 	public static final String FIND_BY_LOADUNIT_ORDER_BY_ID_ASC = "StockItem.findByLoadUnitOrderByIdAsc";
@@ -37,6 +39,7 @@ public class StockItem {
 	public static final String COUNT_ON_LOCATION = "StockItem.countOnLocation";
 	public static final String COUNT_FOR_ORDER_ON_LOCATION = "StockItem.countForOrderOnLocation";
 	public static final String FIND_FREE_IN_STORAGE = "StockItem.findFreeInStorage";
+	public static final String FIND_BY_LOCATION = "StockItem.findByLocation";
 
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)

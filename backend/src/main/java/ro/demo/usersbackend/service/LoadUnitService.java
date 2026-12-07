@@ -328,6 +328,23 @@ public class LoadUnitService {
 		return loadUnit;
 	}
 
+	public LoadUnit createPalletAt(Session session, String barcode, Location location) {
+		LoadUnitRepository loadUnitRepository = new LoadUnitRepository(session);
+		Location in = new LocationRepository(session).findByName(Constants.IN).orElseThrow(
+				() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Cannot find location " + Constants.IN));
+		for (LoadUnit old : loadUnitRepository.findByLocationOrderByIdAsc(location)) {
+			old.setLocation(in);
+		}
+		session.flush();
+
+		LoadUnit created = new LoadUnit();
+		created.setBarcode(barcode);
+		created.setType(LoadUnitType.PALLET);
+		created.setLocation(location);
+		loadUnitRepository.insert(created);
+		return created;
+	}
+
 	public LoadUnit createEmptyLoadUnit(String barcode, LoadUnitType type) {
 		return new WithSessionAndTransaction<LoadUnit>() {
 			@Override
