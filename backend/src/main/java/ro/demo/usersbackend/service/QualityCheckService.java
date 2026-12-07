@@ -32,8 +32,9 @@ import ro.demo.usersbackend.repository.LocationRepository;
 import ro.demo.usersbackend.repository.ReservationRepository;
 import ro.demo.usersbackend.repository.StockItemRepository;
 import ro.demo.usersbackend.repository.TransportOrderRepository;
-import ro.demo.usersbackend.server.reservation.ReservationService;
 import ro.demo.usersbackend.server.mfs.StationControl;
+import ro.demo.usersbackend.server.mfs.ToteColors;
+import ro.demo.usersbackend.server.reservation.ReservationService;
 
 @Service
 public class QualityCheckService {
@@ -87,7 +88,7 @@ public class QualityCheckService {
 	}
 
 	public void missing(Map<Long, Integer> difference) throws Exception {
-		new WithSessionAndTransaction<Void>() {
+		String emptyToteBarcode = new WithSessionAndTransaction<String>() {
 
 			@Override
 			protected void executeBusinessLogic(Session session) {
@@ -103,7 +104,13 @@ public class QualityCheckService {
 					}
 
 					int newQuantity = item.getQuantity() + difference.get(item.getId());
-					pickingService.saveStockAdjustment(session, item, newQuantity, StockAdjustmentReason.MISSING.name());
+					if (newQuantity < 0) {
+						throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+								"Stock item " + item.getId() + " has only " + item.getQuantity() + ", cannot declare "
+										+ -difference.get(item.getId()) + " missing");
+					}
+					pickingService.saveStockAdjustment(session, item, newQuantity,
+							StockAdjustmentReason.MISSING.name());
 					if (newQuantity > 0) {
 						item.setQuantity(newQuantity);
 					} else {
@@ -118,11 +125,35 @@ public class QualityCheckService {
 					items.forEach(item -> log.info(item));
 				} else {
 					order.setStatus(RetrievalOrderStatus.NEW);
-					log.info("no stock yet for the missing items of order {}, tote {} waits in QC", order.getOrderId(),
-							loadUnit.getBarcode());
+					log.info("no stock yet for the missing items of order {}", order.getOrderId());
+				}
+
+				if (loadUnit.getStockItems().isEmpty()) {
+					freeEmptyTote(session, loadUnit);
+					setReturnValue(loadUnit.getBarcode());
+				} else {
+					log.info("QC: tote {} waits in QC for order {}", loadUnit.getBarcode(), order.getOrderId());
+					setReturnValue(null);
 				}
 			}
 		}.run();
+
+		if (emptyToteBarcode != null) {
+			ToteColors.send(emptyToteBarcode, Constants.TOTE_EMPTY);
+			StationControl.getInstance().release(Constants.QC, Constants.QC_MISSING_ITEMS_EXIT);
+		}
+	}
+
+	private void freeEmptyTote(Session session, LoadUnit tote) {
+		for (TransportOrder activeOrder : session
+				.createNamedQuery(TransportOrder.FIND_ACTIVE_BY_LOAD_UNIT, TransportOrder.class)
+				.setParameter("loadUnit", tote).setParameter("status", TransportOrderStatus.ACTIVE).getResultList()) {
+			activeOrder.setStatus(TransportOrderStatus.FINISHED);
+			log.info("QC: old transport order {} of tote {} to {} finished", activeOrder.getId(), tote.getBarcode(),
+					activeOrder.getTarget().getName());
+		}
+		tote.setShippingOrder(null);
+		log.info("QC: everything in tote {} is missing, it leaves QC as an empty tote", tote.getBarcode());
 	}
 
 	private void deleteStockItem(Session session, LoadUnit loadUnit, StockItem item) {

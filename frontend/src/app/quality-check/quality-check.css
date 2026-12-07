@@ -211,3 +211,8 @@ td {
     padding: 8px;
     border-bottom: 1px solid #ddd;
 }
+
+.missing-error {
+    margin: 0;
+    color: red;
+}

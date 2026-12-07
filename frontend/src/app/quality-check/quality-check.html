@@ -60,6 +60,10 @@
         </div>
         }
 
+        @if (hasMoreMissingThanInTote()) {
+        <p class="missing-error">Missing quantity is greater than the quantity in the tote</p>
+        }
+
         <button (click)="addMissingItem()" class="add-item">+ Add item</button>
         <button (click)="reportMissingItems()" class="report" [disabled]="!canReportMissingItems()">Report missing
             items</button>

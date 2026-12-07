@@ -81,7 +81,12 @@ export class QualityCheck implements OnInit, OnDestroy {
 
   canReportMissingItems(): boolean {
     const items = this.missingItems();
-    return items.length > 0 && items.every(missingItem => this.isValidMissingItem(missingItem));
+    return items.length > 0 && items.every(missingItem => this.isValidMissingItem(missingItem)) && !this.hasMoreMissingThanInTote();
+  }
+
+  hasMoreMissingThanInTote(): boolean {
+    const quantityDifferenceByStockItemId = this.buildQuantityDifferenceByStockItemId();
+    return this.tote()?.stockItems.some(stockItem => -(quantityDifferenceByStockItemId[stockItem.stockItemId] ?? 0) > stockItem.quantity) ?? false;
   }
 
   reportMissingItems(): void {
