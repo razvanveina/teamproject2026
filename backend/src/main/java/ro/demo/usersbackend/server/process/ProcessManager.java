@@ -5,6 +5,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import ro.demo.usersbackend.common.Constants;
 import ro.demo.usersbackend.dto.ProcessResponse;
 import ro.demo.usersbackend.server.automatic.AutoOperatorProcess;
 import ro.demo.usersbackend.server.automatic.AutomaticRetrievalService;
