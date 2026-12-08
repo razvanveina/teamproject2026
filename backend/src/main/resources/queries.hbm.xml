@@ -163,6 +163,19 @@
         ]]>
 	</sql-query>
 
+	<query name="LoadUnit.findConsolidationCandidates">
+	    <![CDATA[
+	        select u from LoadUnit u join u.location l
+	        where u.type = :tote and type(l) = StorageLocation and l.area = :area
+	          and u.stockItems is not empty
+	          and not exists (select s from StockItem s where s.loadUnit = u and s.reservation is not null)
+	          and not exists (select s from StockItem s where s.loadUnit = u and s.articlePackagingUnitType.packagingUnitType.quantity <> 1)
+	          and not exists (select t from TransportOrder t where t.loadUnit = u and t.status in :open)
+	          and (select count(distinct s.articlePackagingUnitType.id) from StockItem s where s.loadUnit = u) = 1
+	        order by u.id
+	    ]]>
+	</query>
+
 	<query name="TransportOrder.countOpenToTargetForOrder">
 	    <![CDATA[
 	        select count(distinct t) from TransportOrder t, StockItem s
@@ -176,16 +189,16 @@
 	        select count(u) from LoadUnit u where u.location.name = :name and u.barcode <> :barcode
 	    ]]>
 	</query>
-	
+
 	<sql-query name="Database.cleanWorkingData">
 		<![CDATA[
 			DECLARE
 			    TYPE t_names IS TABLE OF VARCHAR2(30);
 			    v_sequences t_names := t_names('LOADUNIT_SEQUENCE', 'TOTE_SEQUENCE', 'CARTON_SEQUENCE');
-			    v_tables t_names := t_names('STOCK_ADJUSTMENT', 'INVENTORY_ORDER_LINE_ITEM', 'INVENTORY_ORDER_LINE',
-			        'INVENTORY_ORDER', 'RESERVATION', 'STOCK_ITEM', 'TRANSPORT_ORDER', 'ARTICLE_PICKING_LOCATION',
-			        'LOAD_UNIT', 'RETRIEVAL_ORDER_LINE', 'RETRIEVAL_ORDER', 'RECEIVING_ORDER_LINE', 'RECEIVING_ORDER',
-			        'PRINT_JOB');
+			    v_tables t_names := t_names('CONSOLIDATION_ORDER_LINE', 'CONSOLIDATION_ORDER', 'STOCK_ADJUSTMENT',
+			        'INVENTORY_ORDER_LINE_ITEM', 'INVENTORY_ORDER_LINE', 'INVENTORY_ORDER', 'RESERVATION', 'STOCK_ITEM',
+			        'TRANSPORT_ORDER', 'ARTICLE_PICKING_LOCATION', 'LOAD_UNIT', 'RETRIEVAL_ORDER_LINE', 'RETRIEVAL_ORDER',
+			        'RECEIVING_ORDER_LINE', 'RECEIVING_ORDER', 'PRINT_JOB');
 			    v_exists NUMBER;
 			BEGIN
 

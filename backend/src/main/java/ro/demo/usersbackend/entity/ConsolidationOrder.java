@@ -3,6 +3,9 @@ package ro.demo.usersbackend.entity;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.hibernate.annotations.NamedQueries;
+import org.hibernate.annotations.NamedQuery;
+
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -16,7 +19,13 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 
 @Entity
+@NamedQueries({ //
+		@NamedQuery(name = ConsolidationOrder.COUNT_UNFINISHED_AT_STATION, //
+				query = "select count(c) from ConsolidationOrder c where c.station = :station and c.status <> :finished") //
+})
 public class ConsolidationOrder {
+	public static final String COUNT_UNFINISHED_AT_STATION = "ConsolidationOrder.countUnfinishedAtStation";
+
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	private Long id;
@@ -39,6 +48,18 @@ public class ConsolidationOrder {
 
 	@OneToMany(mappedBy = "consolidationOrder", cascade = CascadeType.ALL)
 	private List<ConsolidationOrderLine> lines = new ArrayList<>();
+
+	public Long getId() {
+		return id;
+	}
+
+	public ArticlePackagingUnitType getArticlePackagingUnitType() {
+		return articlePackagingUnitType;
+	}
+
+	public void setArticlePackagingUnitType(ArticlePackagingUnitType articlePackagingUnitType) {
+		this.articlePackagingUnitType = articlePackagingUnitType;
+	}
 
 	public LoadUnit getTargetLoadUnit() {
 		return targetLoadUnit;

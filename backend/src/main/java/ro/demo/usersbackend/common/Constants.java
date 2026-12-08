@@ -259,4 +259,7 @@ public final class Constants {
 
 	public static final int TEST_INVENTORY_LINES = 3; // cate locatii are o comanda de inventar de test
 	public static final String INVENTORY_ORDER_CODE = "IO-%04d";
+
+	public static final String CONSOLIDATION_PROCESS = "consolidationProcess";
+	public static final int CONSOLIDATION_TOTE_PIECES = 20;
 }

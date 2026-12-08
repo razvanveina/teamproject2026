@@ -8,6 +8,7 @@ import java.util.Map;
 import ro.demo.usersbackend.dto.ProcessResponse;
 import ro.demo.usersbackend.server.automatic.AutoOperatorProcess;
 import ro.demo.usersbackend.server.automatic.AutomaticRetrievalService;
+import ro.demo.usersbackend.server.automatic.ConsolidationProcess;
 import ro.demo.usersbackend.server.host.HostReceivingProcess;
 import ro.demo.usersbackend.server.host.HostRetrievalProcess;
 import ro.demo.usersbackend.server.printing.PrintingService;
@@ -20,7 +21,7 @@ public class ProcessManager {
 	private final AbstractProcess[] processes = { new HostReceivingProcess(), new HostRetrievalProcess(),
 			new ReservationService(), new ToteTransportService(), new ReplenishmentProcess(),
 			new AutomaticRetrievalService(), new PrintingService(), new AutoOperatorProcess(),
-			new QualityCheckReleaseProcess() };
+			new QualityCheckReleaseProcess(), new ConsolidationProcess() };
 	private final Map<String, Thread> threads = new HashMap<>();
 
 	private static ProcessManager instance;
@@ -38,9 +39,10 @@ public class ProcessManager {
 
 	public synchronized void startAll() {
 		for (AbstractProcess process : processes) {
-			// autoOperator face pasii operatorului; il pornim manual din Processes, doar la
-			// teste
-			if (!AutoOperatorProcess.NAME.equals(process.getName())) {
+			// autoOperator si consolidarea (pana e gata Confirm-ul ei) se pornesc manual
+			// din Processes
+			if (!AutoOperatorProcess.NAME.equals(process.getName())
+					&& !Constants.CONSOLIDATION_PROCESS.equals(process.getName())) {
 				start(process.getName());
 			}
 		}
