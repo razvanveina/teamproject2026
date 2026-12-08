@@ -1,31 +1,46 @@
 import { inject } from '@angular/core';
-import { CanActivateChildFn, CanActivateFn, Router } from '@angular/router';
+import { CanActivateChildFn, CanActivateFn, Params, Router } from '@angular/router';
 import { AuthService } from '../services/auth';
+import { WorkplaceRoute } from '../workplaces';
 
 export const workplaceGuard: CanActivateChildFn = (_route, state) => {
-  const workplace = inject(AuthService).workplace();
+  const auth = inject(AuthService);
   const router = inject(Router);
-  if (!workplace) {
+  if (!auth.workplace() && auth.administration()) {
     return true;
   }
 
   const url = router.parseUrl(state.url);
   const segments = url.root.children['primary']?.segments ?? [];
   const path = '/' + segments.map(s => s.path).join('/');
-  const sameQuery = Object.entries(workplace.queryParams ?? {}).every(([key, value]) => url.queryParams[key] === value);
-  const onMainPage = path === workplace.path && sameQuery;
-  const onExtraPage = workplace.extraPaths?.includes(path) ?? false;
+  if (auth.allowedRoutes().some(route => isOnRoute(route, path, url.queryParams))) {
+    return true;
+  }
 
-  return onMainPage || onExtraPage
-    ? true
-    : router.createUrlTree([workplace.path], { queryParams: workplace.queryParams });
+  const home = auth.homeRoute();
+  if (!home) {
+    auth.logout();
+    return router.createUrlTree(['/login']);
+  }
+  return router.createUrlTree([home.path], { queryParams: home.queryParams });
 };
+
+function isOnRoute(route: WorkplaceRoute, path: string, queryParams: Params): boolean {
+  const sameQuery = Object.entries(route.queryParams ?? {}).every(([key, value]) => queryParams[key] === value);
+  const onMainPage = path === route.path && sameQuery;
+  const onExtraPage = route.extraPaths?.includes(path) ?? false;
+  return onMainPage || onExtraPage;
+}
 
 export const loginGuard: CanActivateFn = () => {
   const auth = inject(AuthService);
   if (!auth.token) {
     return true;
   }
-  const workplace = auth.workplace();
-  return inject(Router).createUrlTree([workplace?.path ?? '/home'], { queryParams: workplace?.queryParams });
+  if (!auth.administration() && !auth.homeRoute()) {
+    auth.logout();
+    return true;
+  }
+  const home = auth.homeRoute();
+  return inject(Router).createUrlTree([home?.path ?? '/home'], { queryParams: home?.queryParams });
 };

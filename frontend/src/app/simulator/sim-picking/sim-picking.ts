@@ -1,7 +1,8 @@
-import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { SimPickingApi } from '../../services/sim-picking';
 import { LogService } from '../../services/log';
+import { AuthService } from '../../services/auth';
 
 @Component({
   selector: 'app-sim-picking',
@@ -12,12 +13,14 @@ export class SimPicking implements OnInit, OnDestroy {
   private api = inject(SimPickingApi);
   private log = inject(LogService);
   private route = inject(ActivatedRoute);
+  private auth = inject(AuthService);
   private checker: any;
   private leaving = '';
   private targetLeaving = '';
 
   station = signal(1);
   stations = signal<number[]>([1]);
+  zoneLocked = computed(() => this.auth.workplace() !== null);
 
   source = signal<any>(null);
   target = signal<any>(null);
@@ -31,13 +34,19 @@ export class SimPicking implements OnInit, OnDestroy {
   piecesFit = signal(0);
 
   ngOnInit(): void {
-    const requested = Number(this.route.snapshot.queryParamMap.get('station'));
-    if (Number.isInteger(requested) && requested > 0) {
-      this.station.set(requested);
+    const workplaceStation = Number(this.auth.workplace()?.queryParams?.['station']);
+    if (Number.isInteger(workplaceStation) && workplaceStation > 0) {
+      this.station.set(workplaceStation);
+      this.stations.set([workplaceStation]);
+    } else {
+      const requested = Number(this.route.snapshot.queryParamMap.get('station'));
+      if (Number.isInteger(requested) && requested > 0) {
+        this.station.set(requested);
+      }
+      this.api.getStationCount().subscribe({
+        next: (count: number) => this.stations.set(Array.from({ length: count }, (_, i) => i + 1)),
+      });
     }
-    this.api.getStationCount().subscribe({
-      next: (count: number) => this.stations.set(Array.from({ length: count }, (_, i) => i + 1)),
-    });
     this.refresh();
     this.checker = setInterval(() => this.refresh(), 1000);
   }
@@ -188,4 +197,4 @@ export class SimPicking implements OnInit, OnDestroy {
   onCancel(): void {
     history.back();
   }
-}
+}

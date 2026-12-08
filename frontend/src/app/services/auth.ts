@@ -3,7 +3,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { tap } from 'rxjs';
 import { SERVER_URL } from '../api.config';
-import { WORKPLACE_ROUTES, WorkplaceRoute } from '../workplaces';
+import { WINDOW_ROUTES, WORKPLACE_ROUTES, WorkplaceRoute } from '../workplaces';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -36,6 +36,24 @@ export class AuthService {
     const key = token ? this.readPayload(token).workplace : null;
     return key ? WORKPLACE_ROUTES[key] ?? null : null;
   });
+  readonly windows = computed<string[]>(() => {
+    const token = this.tokenSignal();
+    return token ? (this.readPayload(token).windows ?? []) : [];
+  });
+  readonly administration = computed(() => {
+    const token = this.tokenSignal();
+    return token ? this.readPayload(token).administration === true : false;
+  });
+  readonly allowedRoutes = computed<WorkplaceRoute[]>(() => {
+    const workplace = this.workplace();
+    if (workplace) {
+      return [workplace];
+    }
+    const windows = this.windows();
+    return WINDOW_ROUTES.filter(route => windows.includes(route.window));
+  });
+  readonly homeRoute = computed<WorkplaceRoute | null>(() =>
+    this.workplace() ?? (this.administration() ? null : this.allowedRoutes()[0] ?? null));
   readonly expired = signal(false);
 
   constructor() {

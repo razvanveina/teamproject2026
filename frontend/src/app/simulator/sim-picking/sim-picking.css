@@ -18,26 +18,20 @@
     flex: 1;
     min-height: 0;
     overflow: auto;
-    padding: 21px;
+    padding: 16px;
     background: white;
     border: 1px solid #c9d1dc;
     border-radius: 16px;
 }
 
-.tote.present {
-    padding: 16px;
-    border: 6px solid #203b5e;
-    box-shadow: 0 4px 18px rgb(20 37 63 / 10%);
-}
-
 .tote h3 {
-    margin: 0 0 8px;
+    margin: 0 0 4px;
     color: #172b4d;
     font-size: 22px;
 }
 
 .barcode {
-    margin: 0 0 10px;
+    margin: 0 0 8px;
     color: #172b4d;
     font-size: 26px;
     font-weight: 700;
@@ -78,11 +72,12 @@ tr.move td {
     padding: 20px;
     background: lightgray;
     border-radius: 16px;
+    box-shadow: 0 4px 18px rgb(20 37 63 / 10%);
 }
 
 .left p {
     margin: 0;
-    font-size: 28px;
+    font-size: 30px;
 }
 
 .bottom {
@@ -91,10 +86,11 @@ tr.move td {
     gap: 10px;
     background: lightgray;
     border-radius: 16px;
+    box-shadow: 0 4px 18px rgb(20 37 63 / 10%);
 }
 
 button {
-    width: 12%;
+    width: 10%;
     height: 80%;
     margin: 10px;
     color: white;
@@ -111,25 +107,33 @@ button:disabled {
 }
 
 .cancel {
-    background: red;
+    background-color: red;
 }
 
-.confirm {
+.confirm,
+.full {
     background: linear-gradient(110deg, #172b4d, #203b5e);
 }
 
-.full {
-    background: darkorange;
+.left button {
+    width: auto;
+    height: 60px;
+    padding: 0 30px;
 }
 
 .pieces {
-    width: 100px;
+    width: 120px;
+    height: 60px;
     margin-left: 20px;
-    padding: 8px;
-    font-size: 26px;
+    padding: 0 10px;
+    box-sizing: border-box;
+    font-size: 25px;
+    border: 1px solid #b8c4d0;
+    border-radius: 8px;
 }
 
 .zone {
+    width: auto;
     margin-left: auto;
     margin-right: 20px;
     padding: 8px 16px;

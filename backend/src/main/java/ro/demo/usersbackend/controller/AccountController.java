@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 import jakarta.validation.Valid;
 import ro.demo.usersbackend.dto.AccountResponse;
 import ro.demo.usersbackend.dto.CreateAccountRequest;
+import ro.demo.usersbackend.dto.RoleResponse;
 import ro.demo.usersbackend.service.AccountService;
 
 @RestController
@@ -35,6 +36,11 @@ public class AccountController {
 		return accountService.findAll();
 	}
 
+	@GetMapping("/roles")
+	public List<RoleResponse> findRoles() {
+		return accountService.findRoles();
+	}
+
 	@PostMapping
 	@ResponseStatus(HttpStatus.CREATED)
 	public AccountResponse create(@Valid @RequestBody CreateAccountRequest request) {
@@ -49,6 +55,19 @@ public class AccountController {
 		accountService.delete(id, authentication.getName());
 	}
 	
+	@PostMapping("/{id}/roles/{roleId}")
+	public AccountResponse addRole(@PathVariable Long id, @PathVariable Long roleId, Authentication authentication) {
+		log.info("Accounts: {} adds role {} to account {}", authentication.getName(), roleId, id);
+		return accountService.addRole(id, roleId);
+	}
+
+	@DeleteMapping("/{id}/roles/{roleId}")
+	public AccountResponse removeRole(@PathVariable Long id, @PathVariable Long roleId,
+			Authentication authentication) {
+		log.info("Accounts: {} removes role {} from account {}", authentication.getName(), roleId, id);
+		return accountService.removeRole(id, roleId, authentication.getName());
+	}
+
 	@PostMapping("/heartbeat")
 	public void heartbeat(Authentication authentication) {
 		accountService.heartbeat(authentication.getName());

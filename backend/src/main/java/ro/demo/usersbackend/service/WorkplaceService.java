@@ -1,6 +1,8 @@
 package ro.demo.usersbackend.service;
 
 import java.net.InetAddress;
+import java.net.NetworkInterface;
+import java.net.SocketException;
 import java.net.UnknownHostException;
 import java.util.List;
 
@@ -15,6 +17,15 @@ import ro.demo.usersbackend.entity.Workplace;
 @Service
 public class WorkplaceService {
 	private static final Logger log = LogManager.getLogger(WorkplaceService.class);
+	private static final String PICKING_PREFIX = "picking_";
+	public static final String PICKING_WINDOW = "picking";
+
+	public static String windowOf(String workplace) {
+		if (workplace == null) {
+			return null;
+		}
+		return workplace.startsWith(PICKING_PREFIX) ? PICKING_WINDOW : workplace;
+	}
 
 	public String findNameFor(String remoteAddress) {
 		InetAddress client;
@@ -43,7 +54,7 @@ public class WorkplaceService {
 	private boolean matches(Workplace workplace, InetAddress client) {
 		try {
 			for (InetAddress address : InetAddress.getAllByName(workplace.getIp().trim())) {
-				if (address.equals(client) || (address.isLoopbackAddress() && client.isLoopbackAddress())) {
+				if (address.equals(client) || (isThisMachine(address) && isThisMachine(client))) {
 					return true;
 				}
 			}
@@ -51,5 +62,16 @@ public class WorkplaceService {
 			log.warn("Workplace {}: host {} not found", workplace.getName(), workplace.getIp());
 		}
 		return false;
+	}
+
+	private boolean isThisMachine(InetAddress address) {
+		if (address.isLoopbackAddress() || address.isAnyLocalAddress()) {
+			return true;
+		}
+		try {
+			return NetworkInterface.getByInetAddress(address) != null;
+		} catch (SocketException e) {
+			return false;
+		}
 	}
 }

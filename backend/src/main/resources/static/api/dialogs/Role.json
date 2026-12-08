@@ -1,0 +1,19 @@
+{
+  "id": "ro001",
+  "title": "Roles Administration",
+  "entity": "Role",
+  "actions": ["add", "edit", "delete"],
+  "columns": [
+    { "field": "ID", "label": "ID" },
+    { "field": "NAME", "label": "Name", "addable": true, "editable": true, "filterable": true },
+    { "field": "ADMINISTRATION", "label": "Administration", "addable": true, "editable": true, "filterable": true },
+    { "field": "RECEIVING", "label": "Receiving", "addable": true, "editable": true, "filterable": true },
+    { "field": "DECANTING", "label": "Decanting", "addable": true, "editable": true, "filterable": true },
+    { "field": "TRANSPORT", "label": "Transport", "addable": true, "editable": true, "filterable": true },
+    { "field": "TOTE_TRANSPORT", "label": "Tote Transport", "addable": true, "editable": true, "filterable": true },
+    { "field": "SHIPPING", "label": "Shipping", "addable": true, "editable": true, "filterable": true },
+    { "field": "INVENTORY", "label": "Inventory", "addable": true, "editable": true, "filterable": true },
+    { "field": "PICKING", "label": "Picking", "addable": true, "editable": true, "filterable": true },
+    { "field": "QUALITY_CHECK", "label": "Quality Check", "addable": true, "editable": true, "filterable": true }
+  ]
+}

@@ -1,9 +1,11 @@
 @if (auth.isLoggedIn()) {
 <nav class="main-menu">
-  @if (auth.workplace(); as workplace) {
-  <a [routerLink]="workplace.path" [queryParams]="workplace.queryParams" routerLinkActive="active">
-    {{ workplace.title }}
+  @if (auth.workplace() || !auth.administration()) {
+  @for (route of auth.allowedRoutes(); track route.title) {
+  <a [routerLink]="route.path" [queryParams]="route.queryParams">
+    {{ route.title }}
   </a>
+  }
   } @else {
   <a routerLink="/home" routerLinkActive="active" (click)="onNav('HOME')">
     Home

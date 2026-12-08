@@ -3,7 +3,6 @@ package ro.demo.usersbackend.security;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Stream;
 
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
@@ -33,19 +32,22 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 
+import ro.demo.usersbackend.service.WorkplaceService;
+
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
 
-	private static final List<String> COMMON_PATHS = List.of("/api/accounts/**", "/api/log/**");
-	private static final Map<String, List<String>> WORKPLACE_PATHS = Map.of("transport",
+	private static final List<String> COMMON_PATHS = List.of("POST /api/accounts/heartbeat",
+			"POST /api/accounts/logout", "/api/log/**");
+	private static final Map<String, List<String>> WINDOW_PATHS = Map.of("transport",
 			List.of("/api/transport-orders/**"), "toteTransport", List.of("/api/transport-orders/**"), "receiving",
 			List.of("/api/receiving/**", "GET /api/data/ReceivingOrder/**", "GET /api/dialogs/**"), "decanting",
 			List.of("/api/decanting/**"), "shipping", List.of("/api/shipping/**"), "inventory",
 			List.of("/api/inventory-orders/**", "GET /api/data/Article/**", "GET /api/data/ArticlePackagingUnitType/**",
 					"GET /api/data/PackagingUnitType/**", "GET /api/data/StockItem/**", "GET /api/data/LoadUnit/**"),
-			"picking_1", List.of("/api/sim-picking/**"), "picking_2", List.of("/api/sim-picking/**"), "picking_3",
-			List.of("/api/sim-picking/**"));
+			WorkplaceService.PICKING_WINDOW, List.of("/api/sim-picking/**", "/api/picking/**"), "qualityCheck",
+			List.of("/api/quality-check/**"));
 	private static final AntPathMatcher MATCHER = new AntPathMatcher();
 
 	@Bean
@@ -64,11 +66,19 @@ public class SecurityConfig {
 		if (!(authentication instanceof JwtAuthenticationToken jwt)) {
 			return false;
 		}
-		String workplace = jwt.getToken().getClaimAsString("workplace");
-		if (workplace == null) {
+		if (COMMON_PATHS.stream().anyMatch(rule -> matches(rule, method, path))) {
 			return true;
 		}
-		return Stream.concat(COMMON_PATHS.stream(), WORKPLACE_PATHS.getOrDefault(workplace, List.of()).stream())
+		String workplace = jwt.getToken().getClaimAsString("workplace");
+		if (workplace == null && Boolean.TRUE.equals(jwt.getToken().getClaimAsBoolean("administration"))) {
+			return true;
+		}
+		List<String> windows = workplace != null ? List.of(WorkplaceService.windowOf(workplace))
+				: jwt.getToken().getClaimAsStringList("windows");
+		if (windows == null) {
+			return false;
+		}
+		return windows.stream().flatMap(window -> WINDOW_PATHS.getOrDefault(window, List.of()).stream())
 				.anyMatch(rule -> matches(rule, method, path));
 	}
 

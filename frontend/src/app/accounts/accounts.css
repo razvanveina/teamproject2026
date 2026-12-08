@@ -1,0 +1,75 @@
+.accounts-page {
+    display: grid;
+    grid-template-rows: 1fr 1fr;
+    gap: 16px;
+    height: calc(100vh - 230px);
+}
+
+.pane {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.scroll {
+    overflow: auto;
+    border-radius: 12px;
+}
+
+.scroll table {
+    overflow: visible;
+}
+
+.scroll th {
+    position: sticky;
+    top: 0;
+}
+
+h2 {
+    margin: 0 0 10px;
+    color: #172b4d;
+    font-size: 1.25rem;
+    font-weight: 700;
+}
+
+.selectable {
+    cursor: pointer;
+}
+
+.selectable:hover td {
+    background: #f1f5f9;
+}
+
+.selectable.selected td {
+    background: #dff1f3;
+}
+
+.hint {
+    margin: 0;
+    color: #6b7f95;
+}
+
+.count {
+    padding: 1px 8px;
+    color: #172b4d;
+    font-size: 0.78rem;
+    font-weight: 700;
+    background: #e8edf3;
+    border-radius: 999px;
+}
+
+.role-select {
+    min-width: 200px;
+    min-height: 42px;
+    padding: 0 12px;
+    color: #354b66;
+    font: inherit;
+    background: #f8fafd;
+    border: 1px solid #cbd6e2;
+    border-radius: 9px;
+}
+
+.add-button:disabled {
+    opacity: 0.5;
+    cursor: default;
+}

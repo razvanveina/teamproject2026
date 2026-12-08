@@ -1,6 +1,6 @@
 package ro.demo.usersbackend.entity;
 
-import java.time.Instant;
+import java.time.LocalDateTime;
 
 import org.hibernate.annotations.NamedQueries;
 import org.hibernate.annotations.NamedQuery;
@@ -32,7 +32,7 @@ public class Account {
 	@Column(nullable = false, length = 100)
 	private String passwordHash;
 
-	private Instant lastSeen;
+	private LocalDateTime lastSeen;
 
 	public Account() {
 		super();
@@ -67,11 +67,11 @@ public class Account {
 		this.passwordHash = passwordHash;
 	}
 
-	public Instant getLastSeen() {
+	public LocalDateTime getLastSeen() {
 		return lastSeen;
 	}
 
-	public void setLastSeen(Instant lastSeen) {
+	public void setLastSeen(LocalDateTime lastSeen) {
 		this.lastSeen = lastSeen;
 	}
 

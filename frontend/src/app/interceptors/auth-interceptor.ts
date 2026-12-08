@@ -17,6 +17,8 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
       const workplace = auth.workplace();
       if (error.status === 403 && workplace) {
         alert(`This action is not allowed for the ${workplace.title} workplace.`);
+      } else if (error.status === 403 && auth.isLoggedIn() && !auth.administration()) {
+        alert('This action is not allowed for your roles.');
       }
       return throwError(() => error);
     })

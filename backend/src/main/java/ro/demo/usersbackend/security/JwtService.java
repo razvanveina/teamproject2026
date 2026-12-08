@@ -2,6 +2,7 @@ package ro.demo.usersbackend.security;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.JwsHeader;
@@ -19,10 +20,12 @@ public class JwtService {
 		this.encoder = encoder;
 	}
 
-	public String createToken(String username, String ip, String host, String workplace) {
+	public String createToken(String username, String ip, String host, String workplace, List<String> windows,
+			boolean administration) {
 		Instant now = Instant.now();
 		JwtClaimsSet.Builder builder = JwtClaimsSet.builder().subject(username).issuedAt(now)
-				.expiresAt(now.plus(8, ChronoUnit.HOURS)).claim("ip", ip);
+				.expiresAt(now.plus(8, ChronoUnit.HOURS)).claim("ip", ip).claim("windows", windows)
+				.claim("administration", administration);
 		if (host != null) {
 			builder.claim("host", host);
 		}

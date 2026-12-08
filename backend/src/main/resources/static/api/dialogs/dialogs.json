@@ -17,7 +17,8 @@
 	{ "file": "RetrievalOrderLine.json"},
 	{ "file": "InventoryOrder.json" },
 	{ "file": "InventoryOrderLine.json" },
-	{ "file": "Workplace.json" }
+	{ "file": "Workplace.json" },
+	{ "file": "Role.json" }
   ],
   "entitySpec": [
     { "name": "Article", "show": [ { "field": "BARCODE", "label": "Barcode" }, { "field": "DESCRIPTION", "label": "Description" } ] },

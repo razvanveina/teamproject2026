@@ -2,7 +2,6 @@ import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from '../services/auth';
-import { WORKPLACE_ROUTES } from '../workplaces';
 
 @Component({
   selector: 'app-login',
@@ -22,15 +21,13 @@ export class Login {
 
   login(): void {
     this.auth.login(this.username.trim(), this.password).subscribe({
-      next: res => {
-        const route = res.workplace ? WORKPLACE_ROUTES[res.workplace] : undefined;
-        if (route) {
-          this.router.navigate([route.path], { queryParams: route.queryParams, replaceUrl: true });
-        } else {
-          this.router.navigate(['/home'], { replaceUrl: true });
-        }
+      next: () => {
+        const route = this.auth.homeRoute();
+        this.router.navigate([route?.path ?? '/home'], { queryParams: route?.queryParams, replaceUrl: true });
       },
-      error: () => this.error.set('Login failed. Check your credentials.')
+      error: err => this.error.set(err.status === 403
+        ? err.error?.detail ?? err.error?.message ?? 'Access denied.'
+        : 'Login failed. Check your credentials.')
     });
   }
 }
