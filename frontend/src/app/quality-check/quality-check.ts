@@ -2,9 +2,12 @@ import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
 import { LogService } from '../services/log';
 import { QualityCheckApi, QualityCheckTote } from '../services/quality-check-service';
 
+type DifferenceKind = 'missing' | 'surplus';
+
 interface MissingItem {
   item: string;
   quantity: string;
+  kind: DifferenceKind;
 }
 
 @Component({
@@ -57,7 +60,7 @@ export class QualityCheck implements OnInit, OnDestroy {
   }
 
   onMissingItems(): void {
-    this.missingItems.set([{ item: '', quantity: '' }]);
+    this.missingItems.set([{ item: '', quantity: '', kind: 'missing' }]);
     this.isMissingItemsOpen.set(true);
   }
 
@@ -66,7 +69,7 @@ export class QualityCheck implements OnInit, OnDestroy {
   }
 
   addMissingItem(): void {
-    this.missingItems.update(items => [...items, { item: '', quantity: '' }]);
+    this.missingItems.update(items => [...items, { item: '', quantity: '', kind: 'missing' }]);
   }
 
   removeMissingItem(index: number): void {
@@ -81,12 +84,36 @@ export class QualityCheck implements OnInit, OnDestroy {
 
   canReportMissingItems(): boolean {
     const items = this.missingItems();
-    return items.length > 0 && items.every(missingItem => this.isValidMissingItem(missingItem)) && !this.hasMoreMissingThanInTote();
+    return (
+      items.length > 0 &&
+      items.every(missingItem => this.isValidMissingItem(missingItem)) &&
+      !this.hasMoreMissingThanInTote() &&
+      !this.hasMoreSurplusThanInTote() &&
+      !this.hasMissingAndSurplusOnSameItem()
+    );
   }
 
   hasMoreMissingThanInTote(): boolean {
     const quantityDifferenceByStockItemId = this.buildQuantityDifferenceByStockItemId();
     return this.tote()?.stockItems.some(stockItem => -(quantityDifferenceByStockItemId[stockItem.stockItemId] ?? 0) > stockItem.quantity) ?? false;
+  }
+
+  hasMoreSurplusThanInTote(): boolean {
+    const quantityDifferenceByStockItemId = this.buildQuantityDifferenceByStockItemId();
+    return this.tote()?.stockItems.some(stockItem => (quantityDifferenceByStockItemId[stockItem.stockItemId] ?? 0) > stockItem.quantity) ?? false;
+  }
+
+  hasMissingAndSurplusOnSameItem(): boolean {
+    const kindByStockItemId = new Map<string, DifferenceKind>();
+    return this.missingItems().some(missingItem => {
+      const stockItemId = missingItem.item.trim();
+      if (stockItemId === '') {
+        return false;
+      }
+      const firstKind = kindByStockItemId.get(stockItemId) ?? missingItem.kind;
+      kindByStockItemId.set(stockItemId, firstKind);
+      return firstKind !== missingItem.kind;
+    });
   }
 
   reportMissingItems(): void {
@@ -108,7 +135,8 @@ export class QualityCheck implements OnInit, OnDestroy {
     const quantityDifferenceByStockItemId: Record<number, number> = {};
     for (const missingItem of this.missingItems()) {
       const stockItemId = Number(missingItem.item.trim());
-      quantityDifferenceByStockItemId[stockItemId] = (quantityDifferenceByStockItemId[stockItemId] ?? 0) - Number(missingItem.quantity);
+      const signedQuantity = missingItem.kind === 'surplus' ? Number(missingItem.quantity) : -Number(missingItem.quantity);
+      quantityDifferenceByStockItemId[stockItemId] = (quantityDifferenceByStockItemId[stockItemId] ?? 0) + signedQuantity;
     }
     return quantityDifferenceByStockItemId;
   }

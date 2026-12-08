@@ -138,6 +138,11 @@ button:disabled {
     width: 120px;
 }
 
+.kind-field {
+    width: 160px;
+    background: #fff;
+}
+
 .add-item,
 .report {
     display: block;

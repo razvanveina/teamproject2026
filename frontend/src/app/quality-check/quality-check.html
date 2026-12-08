@@ -36,7 +36,7 @@
     <div class="bottom">
         <button (click)="onCancel()" class="cancel">Cancel</button>
         <button (click)="onQcPassed()" class="qc-passed-button" [disabled]="tote() === null || hasReportedMissingItems()">QC Passed</button>
-        <button (click)="onMissingItems()" class="missing-items-button" [disabled]="tote() === null">Missing Items</button>
+        <button (click)="onMissingItems()" class="missing-items-button" [disabled]="tote() === null">Missing / Surplus</button>
     </div>
 </div>
 
@@ -44,12 +44,17 @@
 <div class="backdrop" (click)="closeMissingItems()">
     <div class="popup" (click)="$event.stopPropagation()">
         <div class="popup-header">
-            <h3>Missing items</h3>
+            <h3>Missing / surplus items</h3>
             <button (click)="closeMissingItems()" class="close">&times;</button>
         </div>
 
         @for (missingItem of missingItems(); track $index; let index = $index) {
         <div class="missing-item-row">
+            <select class="missing-item-field kind-field" [value]="missingItem.kind"
+                (change)="updateMissingItem(index, 'kind', $any($event.target).value)">
+                <option value="missing">Missing</option>
+                <option value="surplus">Surplus</option>
+            </select>
             <input class="missing-item-field item-field" placeholder="Stock item ID" [value]="missingItem.item"
                 (input)="updateMissingItem(index, 'item', $any($event.target).value)" />
             <input class="missing-item-field quantity-field" type="number" min="1" placeholder="Qty"
@@ -63,10 +68,15 @@
         @if (hasMoreMissingThanInTote()) {
         <p class="missing-error">Missing quantity is greater than the quantity in the tote</p>
         }
+        @if (hasMoreSurplusThanInTote()) {
+        <p class="missing-error">Surplus quantity is greater than the quantity in the tote</p>
+        }
+        @if (hasMissingAndSurplusOnSameItem()) {
+        <p class="missing-error">A stock item cannot be both missing and surplus</p>
+        }
 
         <button (click)="addMissingItem()" class="add-item">+ Add item</button>
-        <button (click)="reportMissingItems()" class="report" [disabled]="!canReportMissingItems()">Report missing
-            items</button>
+        <button (click)="reportMissingItems()" class="report" [disabled]="!canReportMissingItems()">Report</button>
     </div>
 </div>
 }
