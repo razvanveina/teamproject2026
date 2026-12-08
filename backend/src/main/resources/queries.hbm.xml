@@ -59,6 +59,8 @@
 	        join s.articlePackagingUnitType p
 	        where p.article = :article and s.reservation is null
 	        and (type(l) = StorageLocation or l.area = :pickingArea)
+	        and u.id not in (select c.sourceLoadUnit.id from ConsolidationOrderLine c where c.status <> :finished)
+	        and u.id not in (select o.targetLoadUnit.id from ConsolidationOrder o where o.status <> :finished)
 	        order by case when l.name like :pick or l.area = :pickingArea then 0 else 1 end, s.id
 	    ]]>
 	</query>

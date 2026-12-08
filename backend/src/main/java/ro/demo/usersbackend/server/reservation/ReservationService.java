@@ -14,6 +14,7 @@ import ro.demo.usersbackend.core.persistence.WithSessionAndTransaction;
 import ro.demo.usersbackend.entity.Area;
 import ro.demo.usersbackend.entity.Article;
 import ro.demo.usersbackend.entity.ArticlePackagingUnitType;
+import ro.demo.usersbackend.entity.ConsolidationStatus;
 import ro.demo.usersbackend.entity.Reservation;
 import ro.demo.usersbackend.entity.RetrievalOrder;
 import ro.demo.usersbackend.entity.RetrievalOrderLine;
@@ -207,11 +208,12 @@ public class ReservationService extends AbstractProcess {
 	}
 
 	// stocul liber al articolului: din depozit, din locatiile de picking si din tote-urile de pe partea de sus a
-	// benzii (punctele din aria de picking); cel din zona de picking primul
+	// benzii (punctele din aria de picking); cel din zona de picking primul. Tote-urile dintr-un consolidation
+	// order neterminat (sursa sau tinta) nu se iau
 	private List<StockItem> findAvailableStock(Session session, Article article) {
 		Area pickingArea = new AreaRepository(session).findByName(Constants.PICKING_AREA).orElse(null);
 		return session.createNamedQuery(Queries.FIND_FREE_BY_ARTICLE, StockItem.class).setParameter("article", article)
 				.setParameter("pick", Constants.PICK_PREFIX + "%").setParameter("pickingArea", pickingArea)
-				.getResultList();
+				.setParameter("finished", ConsolidationStatus.FINISHED).getResultList();
 	}
 }
