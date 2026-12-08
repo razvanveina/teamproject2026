@@ -100,7 +100,6 @@ public class QualityCheckReleaseProcess extends AbstractProcess {
 
 	private List<TransportOrder> findActiveTransportOrders(Session session, LoadUnit tote) {
 		return session.createNamedQuery(TransportOrder.FIND_ACTIVE_BY_LOAD_UNIT, TransportOrder.class)
-				.setParameter("loadUnit", tote).setParameter("status", TransportOrderStatus.ACTIVE)
-				.getResultList();
+				.setParameter("loadUnit", tote).setParameter("status", TransportOrderStatus.ACTIVE).getResultList();
 	}
 }

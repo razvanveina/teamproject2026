@@ -79,13 +79,13 @@ public class LoadUnitService {
 						"Load unit " + loadUnit.getBarcode() + " does not belong to any order"));
 	}
 
-	private void checkLoadUnitIsAt(LoadUnit loadUnit, String targetLocation) {
-		String location = loadUnit.getLocation() == null ? "nowhere" : loadUnit.getLocation().getName();
-		if (!targetLocation.equals(location)) {
-			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Load unit " + loadUnit.getBarcode() + " is at "
-					+ location + ". Bring it to " + targetLocation + " first");
-		}
-	}
+//	private void checkLoadUnitIsAt(LoadUnit loadUnit, String targetLocation) {
+//		String location = loadUnit.getLocation() == null ? "nowhere" : loadUnit.getLocation().getName();
+//		if (!targetLocation.equals(location)) {
+//			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Load unit " + loadUnit.getBarcode() + " is at "
+//					+ location + ". Bring it to " + targetLocation + " first");
+//		}
+//	}
 
 	// tote-ul / cartonul trebuie sa fie la unul din OUT-uri (OUT1, OUT2)
 	private void checkLoadUnitIsAtOut(LoadUnit loadUnit) {
@@ -653,8 +653,8 @@ public class LoadUnitService {
 		new WithSessionAndTransaction<Void>() {
 			@Override
 			protected void executeBusinessLogic(Session session) {
-				LoadUnit carton = findLoadUnitByBarcode(session, barcode);
-				RetrievalOrder order = findOrderReadyForLabel(carton, barcode, user);
+				// LoadUnit carton = findLoadUnitByBarcode(session, barcode);
+				// RetrievalOrder order = findOrderReadyForLabel(carton, barcode, user);
 
 				PrintJob latestPrintJob = printJobService.findLatestPrintJobForCarton(barcode);
 				if (latestPrintJob == null) {

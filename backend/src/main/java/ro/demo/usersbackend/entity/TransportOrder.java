@@ -172,6 +172,22 @@ public class TransportOrder {
 		return assignedTo;
 	}
 
+	public LocalDateTime getCreatedAt() {
+		return createdAt;
+	}
+
+	public LocalDateTime getModifiedAt() {
+		return modifiedAt;
+	}
+
+	public String getCreatedBy() {
+		return createdBy;
+	}
+
+	public String getModifiedBy() {
+		return modifiedBy;
+	}
+
 	public void setAssignedTo(String assignedTo) {
 		this.assignedTo = assignedTo;
 		setModifiedBy();

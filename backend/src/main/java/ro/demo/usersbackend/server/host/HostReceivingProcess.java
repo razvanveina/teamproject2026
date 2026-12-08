@@ -114,9 +114,7 @@ public class HostReceivingProcess extends AbstractProcess {
 						}
 						Article article;
 						if (found.isEmpty()) {
-							article = new Article();
-							article.setBarcode(barcode);
-							article.setDescription(barcode);
+							article = new Article(barcode, barcode);
 							session.persist(article);
 						} else {
 							article = found.get(0);

@@ -66,7 +66,8 @@ public class DataController {
 
 		for (JsonNode column : columns) {
 			String expression = "t." + column.get("field").asText();
-			// a boolean column is filtered and sorted as the text the user sees: true / false
+			// a boolean column is filtered and sorted as the text the user sees: true /
+			// false
 			if (booleans.contains(column.get("field").asText())) {
 				expression = "CASE WHEN " + expression + " = 1 THEN 'true' ELSE 'false' END";
 			}
@@ -263,7 +264,7 @@ public class DataController {
 		return new WithSessionAndTransaction<String>() {
 			@Override
 			protected void executeBusinessLogic(Session session) {
-				Number transports = (Number) session.createNamedQuery("TransportOrder.countByLoadUnitId")
+				Number transports = session.createNamedQuery("TransportOrder.countByLoadUnitId", Number.class)
 						.setParameter("loadUnitId", id).getSingleResult();
 				if (transports.intValue() > 0) {
 					setReturnValue("Cannot delete load unit " + id + ": it is still used in TRANSPORT_ORDER ("
@@ -402,7 +403,7 @@ public class DataController {
 
 		SessionFactoryImplementor sessionFactory = SessionFactoryProvider.getSessionFactory()
 				.unwrap(SessionFactoryImplementor.class);
-		for (EntityType<?> type : sessionFactory.getMetamodel().getEntities()) {
+		for (EntityType<?> type : sessionFactory.getJpaMetamodel().getEntities()) {
 			if (type.getName().equals(entity)) {
 				return sessionFactory.getMappingMetamodel().getEntityDescriptor(type.getJavaType())
 						.getIdentifierTableName();

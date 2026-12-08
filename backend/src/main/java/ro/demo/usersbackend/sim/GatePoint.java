@@ -75,4 +75,8 @@ public class GatePoint extends ServerPoint {
 		super.restore(state);
 		arrivedAt = timeKeeper.currentSimulationTime();
 	}
+
+	public long getArrivedAt() {
+		return arrivedAt;
+	}
 }
