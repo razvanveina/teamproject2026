@@ -57,6 +57,8 @@
 		<mapping class="ro.demo.usersbackend.entity.Workplace"/>
 		<mapping class="ro.demo.usersbackend.entity.StockAdjustment"/>
 		<mapping class="ro.demo.usersbackend.entity.Area"/>
+		<mapping class="ro.demo.usersbackend.entity.ConsolidationOrder" />
+		<mapping class="ro.demo.usersbackend.entity.ConsolidationOrderLine" />
 		
 		<mapping resource="queries.hbm.xml"/>
 		<mapping resource="sequences.hbm.xml"/>
