@@ -210,7 +210,7 @@ public final class Constants {
 	public static final Color TOTE_EMPTY_COLOR = new Color(140, 140, 140);
 	public static final Color TOTE_PARTIAL_COLOR = new Color(240, 225, 48);
 	public static final Color TOTE_READY_COLOR = new Color(110, 190, 110);
-	public static final Color TOTE_PLAIN_COLOR = new Color(235, 235, 235);
+	public static final Color TOTE_PLAIN_COLOR = new Color(120, 165, 215);
 
 	// server -> sim: "toteState <barcode> <stare>", sim-ul coloreaza tote-ul
 	public static final String TOTE_STATE = "toteState";
