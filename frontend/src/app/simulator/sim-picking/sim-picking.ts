@@ -25,10 +25,10 @@ export class SimPicking implements OnInit, OnDestroy {
   source = signal<any>(null);
   target = signal<any>(null);
   orderId = signal<string | null>(null);
+  consolidation = signal<string | null>(null);
   takenBy = signal<string | null>(null);
   message = signal('');
 
-  // Tote Full: intrebam cate bucati mai incap in tote-ul tinta
   askingPieces = signal(false);
   askText = signal('');
   piecesFit = signal(0);
@@ -65,6 +65,7 @@ export class SimPicking implements OnInit, OnDestroy {
     this.source.set(null);
     this.target.set(null);
     this.orderId.set(null);
+    this.consolidation.set(null);
     this.takenBy.set(null);
     this.refresh();
   }
@@ -81,6 +82,7 @@ export class SimPicking implements OnInit, OnDestroy {
           this.source.set(null);
           this.target.set(null);
           this.orderId.set(null);
+          this.consolidation.set(null);
           return;
         }
         let source = station.source;
@@ -98,6 +100,7 @@ export class SimPicking implements OnInit, OnDestroy {
         this.source.set(source);
         this.target.set(target);
         this.orderId.set(station.orderId);
+        this.consolidation.set(station.consolidation ?? null);
       },
     });
   }
@@ -110,6 +113,9 @@ export class SimPicking implements OnInit, OnDestroy {
   }
 
   toMove(): any[] {
+    if (this.consolidation() !== null) {
+      return this.source().items;
+    }
     const items: any[] = [];
     for (const item of this.source().items) {
       if (item.orderId !== null && item.orderId === this.orderId()) {
@@ -140,7 +146,8 @@ export class SimPicking implements OnInit, OnDestroy {
       }
       text = text + this.amountText(item) + ' ' + item.article;
     }
-    return 'Move ' + text + ' from tote ' + this.source().barcode + ' to tote ' + this.target().barcode + ', then press Confirm';
+    const prefix = this.consolidation() !== null ? 'Consolidation: move ' : 'Move ';
+    return prefix + text + ' from tote ' + this.source().barcode + ' to tote ' + this.target().barcode + ', then press Confirm';
   }
 
   onConfirm(): void {
@@ -156,7 +163,7 @@ export class SimPicking implements OnInit, OnDestroy {
         this.message.set(res.message + '.');
         this.leaving = source.barcode;
         this.source.set(null);
-        if (res.message.indexOf('goes to OUT') >= 0) {
+        if (res.message.indexOf('goes to OUT') >= 0 || res.message.indexOf('goes back to storage') >= 0) {
           this.targetLeaving = target.barcode;
           this.target.set(null);
         }
@@ -164,7 +171,6 @@ export class SimPicking implements OnInit, OnDestroy {
     });
   }
 
-  // butonul Tote Full deschide (sau inchide) intrebarea cu cate bucati mai incap
   onToteFull(): void {
     this.askingPieces.set(!this.askingPieces());
     this.askText.set('How many pieces still fit in tote ' + this.target().barcode + '?');
@@ -183,7 +189,6 @@ export class SimPicking implements OnInit, OnDestroy {
         if (zone !== this.station()) {
           return;
         }
-        // tinta pleaca la OUT, sursa ramane in statie pentru urmatorul tote gol
         this.message.set(res.message + '.');
         this.targetLeaving = target.barcode;
         this.target.set(null);
@@ -197,4 +202,4 @@ export class SimPicking implements OnInit, OnDestroy {
   onCancel(): void {
     history.back();
   }
-}
+}

@@ -51,27 +51,36 @@ public class SimPickingService {
 		return Constants.PTTS_POINTS.size();
 	}
 
-	// ce e acum in statie, sus si jos, si orderul pe care lucreaza statia
+	// ce e acum in statie, sus si jos, orderul pe care lucreaza statia si
+	// consolidarea, daca e una
 	public SimStationResponse findStation(int station, String user) {
 		stationPoint(Constants.PTTS_POINTS, station);
 		String takenBy = locks.occupyZone(station, user);
 		if (takenBy != null) {
-			return new SimStationResponse(null, null, null, takenBy);
+			return new SimStationResponse(null, null, null, null, takenBy);
 		}
 		return new WithSessionAndTransaction<SimStationResponse>() {
 			@Override
 			protected void executeBusinessLogic(Session session) {
-				LoadUnit source = findToteAt(session, stationPoint(Constants.PTTS_POINTS, station));
+				String ptts = stationPoint(Constants.PTTS_POINTS, station);
+				LoadUnit source = findToteAt(session, ptts);
 				LoadUnit target = findToteAt(session, stationPoint(Constants.PTTT_POINTS, station));
 
 				String orderId = null;
 				if (source != null && target != null) {
-					RetrievalOrder order = chooseOrder(source, target, stationPoint(Constants.PTTS_POINTS, station));
+					RetrievalOrder order = chooseOrder(source, target, ptts);
 					if (order != null) {
 						orderId = order.getOrderId();
 					}
 				}
-				setReturnValue(new SimStationResponse(toResponse(source), toResponse(target), orderId, null));
+
+				String consolidation = session
+						.createNamedQuery(ConsolidationOrder.FIND_UNFINISHED_AT_STATION, ConsolidationOrder.class)
+						.setParameter("station", ptts).setParameter("finished", ConsolidationStatus.FINISHED)
+						.uniqueResultOptional()
+						.map(order -> order.getArticlePackagingUnitType().getArticle().getDescription()).orElse(null);
+				setReturnValue(
+						new SimStationResponse(toResponse(source), toResponse(target), orderId, consolidation, null));
 			}
 		}.run();
 	}

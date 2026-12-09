@@ -21,10 +21,13 @@ import jakarta.persistence.OneToMany;
 @Entity
 @NamedQueries({ //
 		@NamedQuery(name = ConsolidationOrder.COUNT_UNFINISHED_AT_STATION, //
-				query = "select count(c) from ConsolidationOrder c where c.station = :station and c.status <> :finished") //
+				query = "select count(c) from ConsolidationOrder c where c.station = :station and c.status <> :finished"), //
+		@NamedQuery(name = ConsolidationOrder.FIND_UNFINISHED_AT_STATION, //
+				query = "from ConsolidationOrder c where c.station.name = :station and c.status <> :finished") //
 })
 public class ConsolidationOrder {
 	public static final String COUNT_UNFINISHED_AT_STATION = "ConsolidationOrder.countUnfinishedAtStation";
+	public static final String FIND_UNFINISHED_AT_STATION = "ConsolidationOrder.findUnfinishedAtStation";
 
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)

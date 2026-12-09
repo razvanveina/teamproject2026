@@ -1,5 +1,9 @@
 <div class="container">
     <div class="top">
+        @if (consolidation(); as article) {
+        <div class="consolidation">Consolidation: {{ article }}</div>
+        }
+
         @if (source(); as tote) {
         <div class="tote present">
             <h3>Source tote (PTTS{{ station() }})</h3>
@@ -15,7 +19,7 @@
                 </thead>
                 <tbody>
                     @for (item of tote.items; track $index) {
-                    <tr [class.move]="item.orderId !== null && item.orderId === orderId()">
+                    <tr [class.move]="consolidation() !== null || (item.orderId !== null && item.orderId === orderId())">
                         <td>{{ item.article }}</td>
                         <td>{{ item.packaging }}</td>
                         <td>{{ amountText(item) }}</td>
@@ -77,11 +81,11 @@
         <button (click)="onConfirm()" class="confirm"
             [disabled]="takenBy() !== null || source() === null || target() === null">Confirm</button>
         <button (click)="onToteFull()" class="full"
-            [disabled]="takenBy() !== null || source() === null || target() === null">Tote Full</button>
+            [disabled]="takenBy() !== null || source() === null || target() === null || consolidation() !== null">Tote Full</button>
         <select class="zone" [disabled]="zoneLocked()" (change)="selectStation(+$any($event.target).value)">
             @for (n of stations(); track n) {
             <option [value]="n" [selected]="n === station()">Zone {{ n }}</option>
             }
         </select>
     </div>
-</div>
+</div>
