@@ -204,6 +204,11 @@ public class AutomaticRetrievalService extends AbstractProcess {
 						.setParameterList("open", Constants.OPEN_TRANSPORT_STATUSES).getResultList();
 
 				for (RetrievalOrder order : orders) {
+					if (hasStockComingFromStorage(session, order, pickingArea.get())) {
+						log.debug("Automatic retrieval: order {} waits, part of its stock is still coming from storage",
+								order.getOrderId());
+						continue;
+					}
 					for (RetrievalOrderLine line : order.getLines()) {
 						for (Reservation reservation : line.getReservations()) {
 							try {
@@ -224,6 +229,32 @@ public class AutomaticRetrievalService extends AbstractProcess {
 				}
 			}
 		}.run();
+	}
+
+	private boolean hasStockComingFromStorage(Session session, RetrievalOrder order, Area pickingArea) {
+		TransportOrderRepository transportOrderRepository = new TransportOrderRepository(session);
+		for (RetrievalOrderLine line : order.getLines()) {
+			for (Reservation reservation : line.getReservations()) {
+				LoadUnit loadUnit = reservation.getStockItem().getLoadUnit();
+				if (loadUnit.getShippingOrder() != null) {
+					continue;
+				}
+				if (isInStorageOrDecanting(loadUnit.getLocation(), pickingArea)) {
+					return true;
+				}
+				for (TransportOrder transportOrder : transportOrderRepository.findActiveAndNewByLoadUnit(loadUnit)) {
+					if (isInStorageOrDecanting(transportOrder.getSource(), pickingArea)) {
+						return true;
+					}
+				}
+			}
+		}
+		return false;
+	}
+
+	private boolean isInStorageOrDecanting(Location location, Area pickingArea) {
+		boolean isStorageOutsidePickingZone = location instanceof StorageLocation && location.getArea() != pickingArea;
+		return isStorageOutsidePickingZone || Constants.DECANTING.equals(location.getName());
 	}
 
 	// tote-ul pleaca din locatia de picking direct spre DP10
