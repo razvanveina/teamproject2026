@@ -112,56 +112,39 @@ public class AccountService {
 		}
 	}
 
-	public AccountResponse addRole(Long id, Long roleId) {
+	// rolurile bifate pe pagina Accounts devin rolurile contului
+	public AccountResponse setRoles(Long id, List<Long> roleIds, String currentUsername) {
 		return new WithSessionAndTransaction<AccountResponse>() {
 			@Override
 			protected void executeBusinessLogic(Session session) {
 				Account account = findAccount(session, id);
-				Role role = new RoleRepository(session).findById(roleId).orElseThrow(
-						() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Role " + roleId + " not found."));
-				if (!account.getRoles().contains(role)) {
-					account.getRoles().add(role);
+				RoleRepository roleRepository = new RoleRepository(session);
+				List<Role> roles = new ArrayList<>();
+				for (Long roleId : roleIds) {
+					Role role = roleRepository.findById(roleId).orElseThrow(
+							() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Role " + roleId + " not found."));
+					if (!roles.contains(role)) {
+						roles.add(role);
+					}
 				}
+				if (account.getUsername().equals(currentUsername) && !hasAdministration(roles)) {
+					throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+							"You cannot remove the administration role from your own account.");
+				}
+				account.getRoles().clear();
+				account.getRoles().addAll(roles);
 				setReturnValue(toResponse(account));
 			}
 		}.run();
 	}
 
-	public AccountResponse removeRole(Long id, Long roleId, String currentUsername) {
-		return new WithSessionAndTransaction<AccountResponse>() {
-			@Override
-			protected void executeBusinessLogic(Session session) {
-				Account account = findAccount(session, id);
-				Role removed = null;
-				for (Role role : account.getRoles()) {
-					if (role.getId().equals(roleId)) {
-						removed = role;
-					}
-				}
-				if (removed != null) {
-					if (account.getUsername().equals(currentUsername) && isAdministration(removed)
-							&& !hasOtherAdministrationRole(account.getRoles(), removed)) {
-						throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-								"You cannot remove the last administration role from your own account.");
-					}
-					account.getRoles().remove(removed);
-				}
-				setReturnValue(toResponse(account));
-			}
-		}.run();
-	}
-
-	private boolean hasOtherAdministrationRole(List<Role> roles, Role removed) {
+	private boolean hasAdministration(List<Role> roles) {
 		for (Role role : roles) {
-			if (role != removed && isAdministration(role)) {
+			if (Constants.ADMINISTRATION_ROLE.equals(role.getName())) {
 				return true;
 			}
 		}
 		return false;
-	}
-
-	private boolean isAdministration(Role role) {
-		return Constants.ADMINISTRATION_ROLE.equals(role.getName());
 	}
 
 	private Account findAccount(Session session, Long id) {

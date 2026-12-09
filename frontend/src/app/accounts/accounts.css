@@ -58,18 +58,23 @@ h2 {
     border-radius: 999px;
 }
 
-.role-select {
-    min-width: 200px;
-    min-height: 42px;
-    padding: 0 12px;
-    color: #354b66;
-    font: inherit;
-    background: #f8fafd;
-    border: 1px solid #cbd6e2;
-    border-radius: 9px;
+.role-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 16px;
 }
 
-.add-button:disabled {
-    opacity: 0.5;
-    cursor: default;
+.role-option {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #354b66;
+    cursor: pointer;
+}
+
+.role-option input {
+    width: 18px;
+    height: 18px;
+    cursor: pointer;
 }

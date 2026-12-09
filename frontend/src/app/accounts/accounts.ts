@@ -15,7 +15,6 @@ export class Accounts implements OnInit, OnDestroy {
   accounts = signal<Account[]>([]);
   roles = signal<Role[]>([]);
   selectedId = signal<number | null>(null);
-  adding = signal(false);
   error = signal('');
 
   selected = computed(() => this.accounts().find(account => account.id === this.selectedId()) ?? null);
@@ -42,37 +41,35 @@ export class Accounts implements OnInit, OnDestroy {
 
   select(account: Account): void {
     this.selectedId.set(account.id);
-    this.adding.set(false);
   }
 
-  toggleAdding(): void {
-    this.adding.set(!this.adding());
+  hasRole(account: Account, role: Role): boolean {
+    for (const assigned of account.roles) {
+      if (assigned.id === role.id) {
+        return true;
+      }
+    }
+    return false;
   }
 
-  availableRoles(account: Account): Role[] {
-    return this.roles().filter(role => !account.roles.some(assigned => assigned.id === role.id));
-  }
-
-  addRole(account: Account, roleId: string): void {
-    if (!roleId) {
-      return;
+  // la fiecare bifa se trimite lista completa de roluri a contului
+  toggleRole(account: Account, role: Role, box: HTMLInputElement): void {
+    const roleIds: number[] = [];
+    for (const assigned of account.roles) {
+      if (assigned.id !== role.id) {
+        roleIds.push(assigned.id);
+      }
+    }
+    if (box.checked) {
+      roleIds.push(role.id);
     }
     this.error.set('');
-    this.adding.set(false);
-    this.api.addRole(account.id, Number(roleId)).subscribe({
+    this.api.setRoles(account.id, roleIds).subscribe({
       next: (updated) => this.replace(updated),
-      error: (err) => this.error.set(err.error?.detail ?? err.error?.message ?? 'Add role failed (status ' + err.status + ')'),
-    });
-  }
-
-  removeRole(account: Account, role: Role): void {
-    if (!confirm('Remove role ' + role.name + ' from ' + account.username + '?')) {
-      return;
-    }
-    this.error.set('');
-    this.api.removeRole(account.id, role.id).subscribe({
-      next: (updated) => this.replace(updated),
-      error: (err) => this.error.set(err.error?.detail ?? err.error?.message ?? 'Remove role failed (status ' + err.status + ')'),
+      error: (err) => {
+        box.checked = !box.checked; // bifa revine cum era, rolurile nu s-au schimbat
+        this.error.set(err.error?.detail ?? err.error?.message ?? 'Saving roles failed (status ' + err.status + ')');
+      },
     });
   }
 

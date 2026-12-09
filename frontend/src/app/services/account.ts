@@ -36,11 +36,7 @@ export class AccountApi {
         return this.http.get<Role[]>(`${this.url}/roles`);
     }
 
-    addRole(id: number, roleId: number): Observable<Account> {
-        return this.http.post<Account>(`${this.url}/${id}/roles/${roleId}`, {});
-    }
-
-    removeRole(id: number, roleId: number): Observable<Account> {
-        return this.http.delete<Account>(`${this.url}/${id}/roles/${roleId}`);
+    setRoles(id: number, roleIds: number[]): Observable<Account> {
+        return this.http.put<Account>(`${this.url}/${id}/roles`, roleIds);
     }
 }
