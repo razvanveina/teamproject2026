@@ -68,7 +68,7 @@ public class AutoOperatorProcess extends AbstractProcess {
 		runTransportOrders(false); // paleti si cartoane (Transport App)
 		runTransportOrders(true); // tote-uri (Tote Transport)
 		decantAll();
-		pickAllZones();
+		pickOnStations();
 		shipToteAtOut();
 		sendPrintedCartons();
 	}
@@ -124,21 +124,17 @@ public class AutoOperatorProcess extends AbstractProcess {
 		}
 	}
 
-	// autoOperator sta pe statiile din AUTO_OPERATOR_STATIONS ca un operator, cu
-	// cate un user pe statie
-	// (auto1, auto2, ...), si nu elibereaza zona: findStation o reocupa la fiecare
-	// tura
-	// daca pe o statie sta deja un om, findStation nu da nici sursa, nici tinta si
-	// trecem mai departe
-	private void pickAllZones() {
-		// for (int station = 1; station <= Constants.PTTS_POINTS.size(); station++) {
-		int station = 5; // doar sa testam daca e functional
+	// autoOperator face picking doar pe zona 5, cu userul auto5;
+	// daca sta deja un om pe ea nu intra, iar un om ii poate lua oricand zona
+
+	private void pickOnStations() {
+		int station = 5;
 		String user = USER + station;
 		try {
 			SimStationResponse zone = picking.findStation(station, user);
-//				if (zone.source() == null || zone.target() == null) {
-//					continue;
-//				}
+			if (zone.source() == null || zone.target() == null) {
+				return;
+			}
 			String message = picking.confirm(station, zone.source().barcode(), zone.target().barcode(), user);
 			log.info("Auto operator: zone {} {}", station, message);
 		} catch (ResponseStatusException e) {
@@ -146,7 +142,6 @@ public class AutoOperatorProcess extends AbstractProcess {
 		} catch (RuntimeException e) {
 			log.error("Auto operator: zone {} {}", station, e.toString());
 		}
-		// }
 	}
 
 	// tote-ul de la OUT cu order PICKED: scan, carton, confirm, eliberam OUT
