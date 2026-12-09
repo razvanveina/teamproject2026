@@ -13,6 +13,9 @@ public final class Constants {
 	private Constants() {
 	}
 
+	// rolul care da acces la tot (Accounts, dialoguri si toate ferestrele)
+	public static final String ADMINISTRATION_ROLE = "administration";
+
 	// transit locations
 	public static final String IN = "IN";
 	public static final String OUT1 = "OUT1";

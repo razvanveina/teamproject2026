@@ -11,6 +11,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
+import ro.demo.usersbackend.common.Constants;
 import ro.demo.usersbackend.core.persistence.WithSessionAndTransaction;
 import ro.demo.usersbackend.dto.AccountResponse;
 import ro.demo.usersbackend.dto.CreateAccountRequest;
@@ -138,7 +139,7 @@ public class AccountService {
 					}
 				}
 				if (removed != null) {
-					if (account.getUsername().equals(currentUsername) && removed.isAdministration()
+					if (account.getUsername().equals(currentUsername) && isAdministration(removed)
 							&& !hasOtherAdministrationRole(account.getRoles(), removed)) {
 						throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
 								"You cannot remove the last administration role from your own account.");
@@ -152,11 +153,15 @@ public class AccountService {
 
 	private boolean hasOtherAdministrationRole(List<Role> roles, Role removed) {
 		for (Role role : roles) {
-			if (role != removed && role.isAdministration()) {
+			if (role != removed && isAdministration(role)) {
 				return true;
 			}
 		}
 		return false;
+	}
+
+	private boolean isAdministration(Role role) {
+		return Constants.ADMINISTRATION_ROLE.equals(role.getName());
 	}
 
 	private Account findAccount(Session session, Long id) {

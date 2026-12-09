@@ -4,9 +4,7 @@ import java.net.InetAddress;
 import java.net.UnknownHostException;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 
 import org.hibernate.Session;
 import org.springframework.http.HttpStatus;
@@ -14,6 +12,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
+import ro.demo.usersbackend.common.Constants;
 import ro.demo.usersbackend.core.persistence.WithSessionAndTransaction;
 import ro.demo.usersbackend.dto.AuthResponse;
 import ro.demo.usersbackend.dto.LoginRequest;
@@ -24,7 +23,8 @@ import ro.demo.usersbackend.security.JwtService;
 
 @Service
 public class AuthService {
-	private static final List<String> ALL_WINDOWS = List.of("receiving", "decanting", "transport", "toteTransport",
+	// ferestrele aplicatiei; fiecare are un rol cu acelasi nume
+	public static final List<String> ALL_WINDOWS = List.of("receiving", "decanting", "transport", "toteTransport",
 			"shipping", "inventory", WorkplaceService.PICKING_WINDOW, "qualityCheck");
 
 	private final PasswordEncoder encoder;
@@ -80,41 +80,29 @@ public class AuthService {
 
 	private static boolean isAdministrator(List<Role> roles) {
 		for (Role role : roles) {
-			if (role.isAdministration()) {
+			if (Constants.ADMINISTRATION_ROLE.equals(role.getName())) {
 				return true;
 			}
 		}
 		return false;
 	}
 
+	// ferestrele contului = numele rolurilor lui, in ordinea din ALL_WINDOWS; un rol fara fereastra e ignorat
 	private static List<String> windowsOf(List<Role> roles) {
 		if (isAdministrator(roles)) {
 			return ALL_WINDOWS;
 		}
-		Set<String> windows = new HashSet<>();
+		List<String> names = new ArrayList<>();
 		for (Role role : roles) {
-			addIf(windows, role.isReceiving(), "receiving");
-			addIf(windows, role.isDecanting(), "decanting");
-			addIf(windows, role.isTransport(), "transport");
-			addIf(windows, role.isToteTransport(), "toteTransport");
-			addIf(windows, role.isShipping(), "shipping");
-			addIf(windows, role.isInventory(), "inventory");
-			addIf(windows, role.isPicking(), WorkplaceService.PICKING_WINDOW);
-			addIf(windows, role.isQualityCheck(), "qualityCheck");
+			names.add(role.getName());
 		}
-		List<String> ordered = new ArrayList<>();
+		List<String> windows = new ArrayList<>();
 		for (String window : ALL_WINDOWS) {
-			if (windows.contains(window)) {
-				ordered.add(window);
+			if (names.contains(window)) {
+				windows.add(window);
 			}
 		}
-		return ordered;
-	}
-
-	private static void addIf(Set<String> windows, boolean flag, String window) {
-		if (flag) {
-			windows.add(window);
-		}
+		return windows;
 	}
 
 	private String hostOf(String remoteAddress) {

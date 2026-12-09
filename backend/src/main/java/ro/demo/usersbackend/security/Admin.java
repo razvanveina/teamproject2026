@@ -7,11 +7,13 @@ import org.springframework.boot.CommandLineRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
+import ro.demo.usersbackend.common.Constants;
 import ro.demo.usersbackend.core.persistence.WithSessionAndTransaction;
 import ro.demo.usersbackend.entity.Account;
 import ro.demo.usersbackend.entity.Role;
 import ro.demo.usersbackend.repository.AccountRepository;
 import ro.demo.usersbackend.repository.RoleRepository;
+import ro.demo.usersbackend.service.AuthService;
 
 @Component
 public class Admin implements CommandLineRunner {
@@ -53,62 +55,24 @@ public class Admin implements CommandLineRunner {
 		}
 	}
 
+	// cate un rol pentru administrare si pentru fiecare fereastra; altele se pot adauga din dialogul Roles
 	private void createRoles(Session session) {
-		Role administrator = new Role("administrator");
-		administrator.setAdministration(true);
-		administrator.setReceiving(true);
-		administrator.setDecanting(true);
-		administrator.setTransport(true);
-		administrator.setToteTransport(true);
-		administrator.setShipping(true);
-		administrator.setInventory(true);
-		administrator.setPicking(true);
-		administrator.setQualityCheck(true);
-		createRole(session, administrator);
-
-		Role receiving = new Role("receivingUser");
-		receiving.setReceiving(true);
-		createRole(session, receiving);
-
-		Role decanting = new Role("decantingUser");
-		decanting.setDecanting(true);
-		createRole(session, decanting);
-
-		Role transport = new Role("transportUser");
-		transport.setTransport(true);
-		createRole(session, transport);
-
-		Role toteTransport = new Role("toteTransportUser");
-		toteTransport.setToteTransport(true);
-		createRole(session, toteTransport);
-
-		Role shipping = new Role("shippingUser");
-		shipping.setShipping(true);
-		createRole(session, shipping);
-
-		Role inventory = new Role("inventoryUser");
-		inventory.setInventory(true);
-		createRole(session, inventory);
-
-		Role picking = new Role("pickingUser");
-		picking.setPicking(true);
-		createRole(session, picking);
-
-		Role qualityCheck = new Role("qualityCheckUser");
-		qualityCheck.setQualityCheck(true);
-		createRole(session, qualityCheck);
+		createRole(session, Constants.ADMINISTRATION_ROLE);
+		for (String window : AuthService.ALL_WINDOWS) {
+			createRole(session, window);
+		}
 	}
 
-	private void createRole(Session session, Role role) {
+	private void createRole(Session session, String name) {
 		RoleRepository roleRepository = new RoleRepository(session);
-		if (roleRepository.findByName(role.getName()).isEmpty()) {
-			roleRepository.insert(role);
+		if (roleRepository.findByName(name).isEmpty()) {
+			roleRepository.insert(new Role(name));
 		}
 	}
 
 	private void assignAdministrators(Session session) {
 		for (String username : ADMINISTRATORS) {
-			assignRole(session, username, "administrator");
+			assignRole(session, username, Constants.ADMINISTRATION_ROLE);
 		}
 	}
 
