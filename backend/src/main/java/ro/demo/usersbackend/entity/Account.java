@@ -1,6 +1,8 @@
 package ro.demo.usersbackend.entity;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 import org.hibernate.annotations.NamedQueries;
 import org.hibernate.annotations.NamedQuery;
@@ -10,6 +12,10 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.JoinTable;
+import jakarta.persistence.ManyToMany;
+import jakarta.persistence.OrderBy;
 
 @Entity
 @NamedQueries({ //
@@ -33,6 +39,13 @@ public class Account {
 	private String passwordHash;
 
 	private LocalDateTime lastSeen;
+
+	// rolurile contului, legate prin tabela ACCOUNT_ROLE
+	@ManyToMany
+	@JoinTable(name = "account_role", joinColumns = @JoinColumn(name = "account_id"), //
+			inverseJoinColumns = @JoinColumn(name = "role_id"))
+	@OrderBy("name")
+	private List<Role> roles = new ArrayList<>();
 
 	public Account() {
 		super();
@@ -73,6 +86,10 @@ public class Account {
 
 	public void setLastSeen(LocalDateTime lastSeen) {
 		this.lastSeen = lastSeen;
+	}
+
+	public List<Role> getRoles() {
+		return roles;
 	}
 
 }

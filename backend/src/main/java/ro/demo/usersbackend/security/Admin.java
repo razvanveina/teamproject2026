@@ -9,10 +9,8 @@ import org.springframework.stereotype.Component;
 
 import ro.demo.usersbackend.core.persistence.WithSessionAndTransaction;
 import ro.demo.usersbackend.entity.Account;
-import ro.demo.usersbackend.entity.AccountRole;
 import ro.demo.usersbackend.entity.Role;
 import ro.demo.usersbackend.repository.AccountRepository;
-import ro.demo.usersbackend.repository.AccountRoleRepository;
 import ro.demo.usersbackend.repository.RoleRepository;
 
 @Component
@@ -120,9 +118,8 @@ public class Admin implements CommandLineRunner {
 		if (account == null || role == null) {
 			return;
 		}
-		AccountRoleRepository accountRoleRepository = new AccountRoleRepository(session);
-		if (accountRoleRepository.findByAccountAndRole(account.getId(), role.getId()).isEmpty()) {
-			accountRoleRepository.insert(new AccountRole(account, role));
+		if (!account.getRoles().contains(role)) {
+			account.getRoles().add(role);
 		}
 	}
 }

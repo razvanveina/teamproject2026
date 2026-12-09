@@ -18,10 +18,8 @@ import ro.demo.usersbackend.core.persistence.WithSessionAndTransaction;
 import ro.demo.usersbackend.dto.AuthResponse;
 import ro.demo.usersbackend.dto.LoginRequest;
 import ro.demo.usersbackend.entity.Account;
-import ro.demo.usersbackend.entity.AccountRole;
 import ro.demo.usersbackend.entity.Role;
 import ro.demo.usersbackend.repository.AccountRepository;
-import ro.demo.usersbackend.repository.AccountRoleRepository;
 import ro.demo.usersbackend.security.JwtService;
 
 @Service
@@ -51,10 +49,8 @@ public class AuthService {
 					setReturnValue(null);
 					return;
 				}
-				List<Role> accountRoles = new ArrayList<>();
-				for (AccountRole accountRole : new AccountRoleRepository(session).findByAccount(found)) {
-					accountRoles.add(accountRole.getRole());
-				}
+				// copie incarcata cat timp sesiunea e deschisa
+				List<Role> accountRoles = new ArrayList<>(found.getRoles());
 				if (isPermitted(accountRoles, window)) {
 					found.setLastSeen(LocalDateTime.now());
 				}

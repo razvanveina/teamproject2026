@@ -56,7 +56,6 @@
 		<mapping class="ro.demo.usersbackend.entity.PrintJob"/>
 		<mapping class="ro.demo.usersbackend.entity.Workplace"/>
 		<mapping class="ro.demo.usersbackend.entity.Role"/>
-		<mapping class="ro.demo.usersbackend.entity.AccountRole"/>
 		<mapping class="ro.demo.usersbackend.entity.StockAdjustment"/>
 		<mapping class="ro.demo.usersbackend.entity.Area"/>
 		<mapping class="ro.demo.usersbackend.entity.ConsolidationOrder" />

@@ -16,10 +16,8 @@ import ro.demo.usersbackend.dto.AccountResponse;
 import ro.demo.usersbackend.dto.CreateAccountRequest;
 import ro.demo.usersbackend.dto.RoleResponse;
 import ro.demo.usersbackend.entity.Account;
-import ro.demo.usersbackend.entity.AccountRole;
 import ro.demo.usersbackend.entity.Role;
 import ro.demo.usersbackend.repository.AccountRepository;
-import ro.demo.usersbackend.repository.AccountRoleRepository;
 import ro.demo.usersbackend.repository.RoleRepository;
 
 @Service
@@ -32,11 +30,11 @@ public class AccountService {
 		this.encoder = encoder;
 	}
 
-	private AccountResponse toResponse(Session session, Account a) {
+	private AccountResponse toResponse(Account a) {
 		boolean online = a.getLastSeen() != null && a.getLastSeen().isAfter(LocalDateTime.now().minus(ONLINE_WINDOW));
 		List<RoleResponse> roles = new ArrayList<>();
-		for (AccountRole accountRole : new AccountRoleRepository(session).findByAccount(a)) {
-			roles.add(toRoleResponse(accountRole.getRole()));
+		for (Role role : a.getRoles()) {
+			roles.add(toRoleResponse(role));
 		}
 		return new AccountResponse(a.getId(), a.getUsername(), online, roles);
 	}
@@ -51,7 +49,7 @@ public class AccountService {
 			protected void executeBusinessLogic(Session session) {
 				List<AccountResponse> accounts = new ArrayList<>();
 				for (Account account : new AccountRepository(session).findAllOrderByUsername()) {
-					accounts.add(toResponse(session, account));
+					accounts.add(toResponse(account));
 				}
 				setReturnValue(accounts);
 			}
@@ -99,10 +97,7 @@ public class AccountService {
 				AccountRepository ar = new AccountRepository(session);
 				Account found = ar.findById(id).orElse(null);
 				if (found != null && !found.getUsername().equals(currentUsername)) {
-					AccountRoleRepository arr = new AccountRoleRepository(session);
-					for (AccountRole accountRole : arr.findByAccount(found)) {
-						arr.delete(accountRole);
-					}
+					// legaturile din ACCOUNT_ROLE se sterg odata cu contul
 					ar.delete(found);
 				}
 				setReturnValue(found);
@@ -123,11 +118,10 @@ public class AccountService {
 				Account account = findAccount(session, id);
 				Role role = new RoleRepository(session).findById(roleId).orElseThrow(
 						() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Role " + roleId + " not found."));
-				AccountRoleRepository arr = new AccountRoleRepository(session);
-				if (arr.findByAccountAndRole(id, roleId).isEmpty()) {
-					arr.insert(new AccountRole(account, role));
+				if (!account.getRoles().contains(role)) {
+					account.getRoles().add(role);
 				}
-				setReturnValue(toResponse(session, account));
+				setReturnValue(toResponse(account));
 			}
 		}.run();
 	}
@@ -137,24 +131,28 @@ public class AccountService {
 			@Override
 			protected void executeBusinessLogic(Session session) {
 				Account account = findAccount(session, id);
-				AccountRoleRepository arr = new AccountRoleRepository(session);
-				AccountRole removed = arr.findByAccountAndRole(id, roleId).orElse(null);
+				Role removed = null;
+				for (Role role : account.getRoles()) {
+					if (role.getId().equals(roleId)) {
+						removed = role;
+					}
+				}
 				if (removed != null) {
-					if (account.getUsername().equals(currentUsername) && removed.getRole().isAdministration()
-							&& !hasOtherAdministrationRole(arr.findByAccount(account), removed)) {
+					if (account.getUsername().equals(currentUsername) && removed.isAdministration()
+							&& !hasOtherAdministrationRole(account.getRoles(), removed)) {
 						throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
 								"You cannot remove the last administration role from your own account.");
 					}
-					arr.delete(removed);
+					account.getRoles().remove(removed);
 				}
-				setReturnValue(toResponse(session, account));
+				setReturnValue(toResponse(account));
 			}
 		}.run();
 	}
 
-	private boolean hasOtherAdministrationRole(List<AccountRole> accountRoles, AccountRole removed) {
-		for (AccountRole accountRole : accountRoles) {
-			if (!accountRole.getId().equals(removed.getId()) && accountRole.getRole().isAdministration()) {
+	private boolean hasOtherAdministrationRole(List<Role> roles, Role removed) {
+		for (Role role : roles) {
+			if (role != removed && role.isAdministration()) {
 				return true;
 			}
 		}
