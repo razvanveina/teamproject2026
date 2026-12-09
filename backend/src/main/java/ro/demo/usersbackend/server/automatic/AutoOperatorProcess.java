@@ -40,6 +40,7 @@ import ro.demo.usersbackend.service.TransportOrderService;
 // nu porneste singur la start, se porneste din pagina Processes
 public class AutoOperatorProcess extends AbstractProcess {
 	private static final Logger log = LogManager.getLogger(AutoOperatorProcess.class);
+	private static final boolean SPLIT_ORDERS_FOR_TEST = true;
 
 	public static final String NAME = "autoOperator";
 	private static final String USER = Constants.AUTO_OPERATOR_USER;
@@ -124,23 +125,28 @@ public class AutoOperatorProcess extends AbstractProcess {
 		}
 	}
 
-	// autoOperator face picking doar pe zona 5, cu userul auto5;
-	// daca sta deja un om pe ea nu intra, iar un om ii poate lua oricand zona
-
+	// autoOperator lucreaza ca un operator pe statiile din AUTO_OPERATOR_STATIONS
+	// (momentan doar zona 5), cu cate un user pe statie: auto1, auto2, ...
+	// face Confirm la picking si goleste tote-urile venite la consolidare;
+	// tine zona (findStation o reocupa la fiecare tura), nu intra daca e deja
+	// un om pe ea, iar un om ii poate lua zona oricand
 	private void pickOnStations() {
-		int station = 5;
-		String user = USER + station;
-		try {
-			SimStationResponse zone = picking.findStation(station, user);
-			if (zone.source() == null || zone.target() == null) {
-				return;
+		for (int station : Constants.AUTO_OPERATOR_STATIONS) {
+			String user = USER + station;
+			try {
+				SimStationResponse zone = picking.findStation(station, user);
+				if (zone.source() == null || zone.target() == null) {
+					continue; // niciun tote in zona sau sta un om pe ea
+				}
+				String message = SPLIT_ORDERS_FOR_TEST
+						? splitOrConfirm(station, zone.source().barcode(), zone.target().barcode(), user)
+						: picking.confirm(station, zone.source().barcode(), zone.target().barcode(), user);
+				log.info("Auto operator: zone {} {}", station, message);
+			} catch (ResponseStatusException e) {
+				log.warn("Auto operator: zone {} {}", station, e.getReason());
+			} catch (RuntimeException e) {
+				log.error("Auto operator: zone {} {}", station, e.toString());
 			}
-			String message = picking.confirm(station, zone.source().barcode(), zone.target().barcode(), user);
-			log.info("Auto operator: zone {} {}", station, message);
-		} catch (ResponseStatusException e) {
-			log.warn("Auto operator: zone {} {}", station, e.getReason());
-		} catch (RuntimeException e) {
-			log.error("Auto operator: zone {} {}", station, e.toString());
 		}
 	}
 
@@ -262,5 +268,16 @@ public class AutoOperatorProcess extends AbstractProcess {
 			}
 		}
 		return left == 0 ? packages : null;
+	}
+
+	// Tote Full cu 1 bucata; daca n-are ce imparti (a mai ramas o singura bucata
+	// sau nimic de luat aici)
+	// toteFull refuza si facem Confirm normal
+	private String splitOrConfirm(int station, String source, String target, String user) {
+		try {
+			return picking.toteFull(station, source, target, 1, user);
+		} catch (ResponseStatusException e) {
+			return picking.confirm(station, source, target, user);
+		}
 	}
 }

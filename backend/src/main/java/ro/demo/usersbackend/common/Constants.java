@@ -151,6 +151,9 @@ public final class Constants {
 	public static final List<RetrievalOrderStatus> FINISHED_RETRIEVAL_STATUSES = List.of(RetrievalOrderStatus.PICKED,
 			RetrievalOrderStatus.FINISHED);
 
+	// statiile pe care autoOperator le ocupa
+	public static final List<Integer> AUTO_OPERATOR_STATIONS = List.of(/* 1, 2, 3, 4, */ 5);
+
 	// barcode-uri
 	public static final String TOTE_SEQUENCE = "TOTE_SEQUENCE";
 	public static final String TOTE_BARCODE = "%06d";
