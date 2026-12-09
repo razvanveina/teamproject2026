@@ -57,7 +57,7 @@
             </select>
             <input class="missing-item-field item-field" placeholder="Stock item ID" [value]="missingItem.item"
                 (input)="updateMissingItem(index, 'item', $any($event.target).value)" />
-            <input class="missing-item-field quantity-field" type="number" min="1" placeholder="Qty"
+            <input class="missing-item-field quantity-field" type="number" min="1" [placeholder]="missingItem.kind === 'surplus' ? 'Extra' : 'Missing'"
                 [value]="missingItem.quantity"
                 (input)="updateMissingItem(index, 'quantity', $any($event.target).value)" />
             <button (click)="removeMissingItem(index)" class="remove-item" [disabled]="missingItems().length === 1"
@@ -67,9 +67,6 @@
 
         @if (hasMoreMissingThanInTote()) {
         <p class="missing-error">Missing quantity is greater than the quantity in the tote</p>
-        }
-        @if (hasMoreSurplusThanInTote()) {
-        <p class="missing-error">Surplus quantity is greater than the quantity in the tote</p>
         }
         @if (hasMissingAndSurplusOnSameItem()) {
         <p class="missing-error">A stock item cannot be both missing and surplus</p>

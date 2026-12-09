@@ -20,7 +20,6 @@ import ro.demo.usersbackend.dto.QualityCheckToteResponse;
 import ro.demo.usersbackend.entity.ArticlePackagingUnitType;
 import ro.demo.usersbackend.entity.LoadUnit;
 import ro.demo.usersbackend.entity.Location;
-import ro.demo.usersbackend.entity.Reservation;
 import ro.demo.usersbackend.entity.RetrievalOrder;
 import ro.demo.usersbackend.entity.RetrievalOrderStatus;
 import ro.demo.usersbackend.entity.StockAdjustmentReason;
@@ -29,7 +28,6 @@ import ro.demo.usersbackend.entity.TransportOrder;
 import ro.demo.usersbackend.entity.TransportOrderStatus;
 import ro.demo.usersbackend.repository.LoadUnitRepository;
 import ro.demo.usersbackend.repository.LocationRepository;
-import ro.demo.usersbackend.repository.ReservationRepository;
 import ro.demo.usersbackend.repository.TransportOrderRepository;
 import ro.demo.usersbackend.server.mfs.StationControl;
 import ro.demo.usersbackend.server.mfs.ToteColors;
@@ -100,7 +98,7 @@ public class QualityCheckService {
 					}
 
 					if (difference.get(item.getId()) > 0) {
-						freeSurplus(session, loadUnit, item, difference.get(item.getId()));
+						addSurplus(session, loadUnit, item, difference.get(item.getId()));
 						continue;
 					}
 
@@ -119,33 +117,33 @@ public class QualityCheckService {
 					}
 				}
 
-				ReservationService reservationService = new ReservationService();
-				boolean reserved = reservationService.reserve(session, order, items);
-				if (reserved) {
-					log.info("missing stock for order {} reserved", order.getId());
-					items.forEach(item -> log.info(item));
+				boolean hasMissingPieces = difference.values().stream().anyMatch(quantity -> quantity < 0);
+				if (hasMissingPieces) {
+					ReservationService reservationService = new ReservationService();
+					boolean reserved = reservationService.reserve(session, order, items);
+					if (reserved) {
+						log.info("missing stock for order {} reserved", order.getId());
+						items.forEach(item -> log.info(item));
+					} else {
+						order.setStatus(RetrievalOrderStatus.NEW);
+						log.info("no stock yet for the missing items of order {}", order.getOrderId());
+					}
 				} else {
-					order.setStatus(RetrievalOrderStatus.NEW);
-					log.info("no stock yet for the missing items of order {}", order.getOrderId());
+					order.setStatus(RetrievalOrderStatus.ACTIVE);
 				}
 
 				if (loadUnit.getStockItems().isEmpty()) {
 					freeEmptyTote(session, loadUnit);
 					setReturnValue(new ToteLeavingQc(loadUnit.getBarcode(), Constants.TOTE_EMPTY));
-				} else if (!hasReservedStock(loadUnit)) {
-					sendFreeStockOut(session, loadUnit);
-					setReturnValue(new ToteLeavingQc(loadUnit.getBarcode(), Constants.TOTE_SOURCE));
 				} else {
-					log.info("QC: tote {} waits in QC for order {}", loadUnit.getBarcode(), order.getOrderId());
-					setReturnValue(null);
+					sendToPickingZone(session, loadUnit);
+					setReturnValue(new ToteLeavingQc(loadUnit.getBarcode(), Constants.TOTE_SOURCE));
 				}
 			}
 		}.run();
 
-		if (toteLeavingQc != null) {
-			ToteColors.send(toteLeavingQc.barcode(), toteLeavingQc.toteColor());
-			StationControl.getInstance().release(Constants.QC, Constants.QC_MISSING_ITEMS_EXIT);
-		}
+		ToteColors.send(toteLeavingQc.barcode(), toteLeavingQc.toteColor());
+		StationControl.getInstance().release(Constants.QC, Constants.QC_MISSING_ITEMS_EXIT);
 	}
 
 	private void freeEmptyTote(Session session, LoadUnit tote) {
@@ -154,16 +152,15 @@ public class QualityCheckService {
 		log.info("QC: everything in tote {} is missing, it leaves QC as an empty tote", tote.getBarcode());
 	}
 
-	private void sendFreeStockOut(Session session, LoadUnit tote) {
+	private void sendToPickingZone(Session session, LoadUnit tote) {
 		finishActiveTransportOrders(session, tote);
 		tote.setShippingOrder(null);
 		LocationRepository locationRepository = new LocationRepository(session);
 		Location qc = locationRepository.findByName(Constants.QC).orElseThrow();
-		Location freeStockExit = locationRepository.findByName(Constants.TPT1).orElseThrow();
+		Location pickingZoneEntry = locationRepository.findByName(Constants.TPT1).orElseThrow();
 		new TransportOrderRepository(session)
-				.save(new TransportOrder(qc, freeStockExit, TransportOrderStatus.ACTIVE, tote));
-		log.info("QC: everything left in tote {} is surplus, it leaves QC with free stock to {}", tote.getBarcode(),
-				Constants.TPT1);
+				.save(new TransportOrder(qc, pickingZoneEntry, TransportOrderStatus.ACTIVE, tote));
+		log.info("QC: tote {} leaves QC to the picking zone through {}", tote.getBarcode(), Constants.TPT1);
 	}
 
 	private void finishActiveTransportOrders(Session session, LoadUnit tote) {
@@ -176,39 +173,19 @@ public class QualityCheckService {
 		}
 	}
 
-	private boolean hasReservedStock(LoadUnit tote) {
-		return tote.getStockItems().stream().anyMatch(stockItem -> stockItem.getReservation() != null);
-	}
-
 	private void deleteStockItem(Session session, LoadUnit loadUnit, StockItem item) {
 		new StockAdjustmentService().deleteWithReservation(session, item);
 		log.info("QC: stock item {} deleted from tote {}, all of it is missing", item.getId(), loadUnit.getBarcode());
 	}
 
-	private void freeSurplus(Session session, LoadUnit loadUnit, StockItem item, int surplus) {
-		if (item.getReservation() == null || surplus > item.getQuantity()) {
-			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Stock item " + item.getId() + " has only "
-					+ item.getQuantity() + " reserved, cannot declare " + surplus + " surplus");
-		}
-		if (surplus == item.getQuantity()) {
-			deleteReservation(session, loadUnit, item);
-			return;
-		}
-		item.setQuantity(item.getQuantity() - surplus);
+	private void addSurplus(Session session, LoadUnit loadUnit, StockItem item, int surplus) {
+		new StockAdjustmentService().saveForStockItem(session, item, item.getQuantity() + surplus,
+				StockAdjustmentReason.SURPLUS.name());
 		StockItem freeItem = new StockItem(item.getArticlePackagingUnitType(), surplus, loadUnit);
 		session.persist(freeItem);
 		loadUnit.getStockItems().add(freeItem);
-		log.info("QC: {} of stock item {} in tote {} freed from the reservation as stock item {}", surplus,
-				item.getId(), loadUnit.getBarcode(), freeItem.getId());
-	}
-
-	private void deleteReservation(Session session, LoadUnit loadUnit, StockItem item) {
-		Reservation reservation = item.getReservation();
-		reservation.getRetrievalOrderLine().getReservations().remove(reservation);
-		item.setReservation(null);
-		new ReservationRepository(session).delete(reservation);
-		log.info("QC: all of stock item {} in tote {} is surplus, its reservation {} is deleted", item.getId(),
-				loadUnit.getBarcode(), reservation.getId());
+		log.info("QC: {} surplus next to stock item {} in tote {}, added as free stock item {}", surplus, item.getId(),
+				loadUnit.getBarcode(), freeItem.getId());
 	}
 
 	private LoadUnit getLoadUnit(Session session) {

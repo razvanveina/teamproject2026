@@ -88,7 +88,6 @@ export class QualityCheck implements OnInit, OnDestroy {
       items.length > 0 &&
       items.every(missingItem => this.isValidMissingItem(missingItem)) &&
       !this.hasMoreMissingThanInTote() &&
-      !this.hasMoreSurplusThanInTote() &&
       !this.hasMissingAndSurplusOnSameItem()
     );
   }
@@ -96,11 +95,6 @@ export class QualityCheck implements OnInit, OnDestroy {
   hasMoreMissingThanInTote(): boolean {
     const quantityDifferenceByStockItemId = this.buildQuantityDifferenceByStockItemId();
     return this.tote()?.stockItems.some(stockItem => -(quantityDifferenceByStockItemId[stockItem.stockItemId] ?? 0) > stockItem.quantity) ?? false;
-  }
-
-  hasMoreSurplusThanInTote(): boolean {
-    const quantityDifferenceByStockItemId = this.buildQuantityDifferenceByStockItemId();
-    return this.tote()?.stockItems.some(stockItem => (quantityDifferenceByStockItemId[stockItem.stockItemId] ?? 0) > stockItem.quantity) ?? false;
   }
 
   hasMissingAndSurplusOnSameItem(): boolean {

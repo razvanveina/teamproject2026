@@ -35,7 +35,8 @@ public class DP2Handler extends DecisionPointHandler {
 		if (target != null && (target.startsWith("PICK") || Constants.TPT1.equals(target))) {
 			// tote-ul mergea in depozit, dar intre timp ReservationService i-a rezervat marfa pentru un order
 			// automat (rezerva si de pe banda): nu-l mai bagam in depozit, face o tura spre statii
-			if (hasAutomaticStock(loadUnitBarcode)) {
+			// tote-ul de la QC merge mereu in depozit, il scoate AutomaticRetrievalService cand orderul e rezervat
+			if (hasAutomaticStock(loadUnitBarcode) && !isComingFromQc(loadUnitBarcode)) {
 				return sendToLoop(loadUnitBarcode);
 			}
 			return 0;
@@ -90,6 +91,18 @@ public class DP2Handler extends DecisionPointHandler {
 			protected void executeBusinessLogic(Session session) {
 				setReturnValue(session.createNamedQuery(Queries.COUNT_AUTOMATIC_BY_LOAD_UNIT_BARCODE, Long.class)
 						.setParameter("barcode", loadUnitBarcode).getSingleResult() > 0);
+			}
+		}.run();
+	}
+
+	private boolean isComingFromQc(String loadUnitBarcode) {
+		return new WithSessionAndTransaction<Boolean>() {
+			@Override
+			protected void executeBusinessLogic(Session session) {
+				LoadUnit loadUnit = new LoadUnitRepository(session).findByBarcode(loadUnitBarcode).get();
+				setReturnValue(session.createNamedQuery(TransportOrder.FIND_ACTIVE_BY_LOAD_UNIT, TransportOrder.class)
+						.setParameter("loadUnit", loadUnit).setParameter("status", TransportOrderStatus.ACTIVE)
+						.getResultList().stream().anyMatch(order -> Constants.QC.equals(order.getSource().getName())));
 			}
 		}.run();
 	}
