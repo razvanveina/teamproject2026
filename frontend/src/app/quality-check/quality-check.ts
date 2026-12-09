@@ -88,7 +88,8 @@ export class QualityCheck implements OnInit, OnDestroy {
       items.length > 0 &&
       items.every(missingItem => this.isValidMissingItem(missingItem)) &&
       !this.hasMoreMissingThanInTote() &&
-      !this.hasMissingAndSurplusOnSameItem()
+      !this.hasMissingAndSurplusOnSameItem() &&
+      !this.hasDuplicateStockItem()
     );
   }
 
@@ -110,10 +111,17 @@ export class QualityCheck implements OnInit, OnDestroy {
     });
   }
 
+  hasDuplicateStockItem(): boolean {
+    const stockItemIds = this.missingItems()
+      .map(missingItem => missingItem.item.trim())
+      .filter(stockItemId => stockItemId !== '');
+    return new Set(stockItemIds).size !== stockItemIds.length;
+  }
+
   reportMissingItems(): void {
     const quantityDifferenceByStockItemId = this.buildQuantityDifferenceByStockItemId();
     this.log.action('MISSING ITEMS ' + this.tote()?.barcode + ': ' + JSON.stringify(quantityDifferenceByStockItemId));
-    this.api.reportMissingItems(quantityDifferenceByStockItemId).subscribe({
+    this.api.reportDifferences(quantityDifferenceByStockItemId).subscribe({
       next: () => this.hasReportedMissingItems.set(true),
     });
     this.closeMissingItems();

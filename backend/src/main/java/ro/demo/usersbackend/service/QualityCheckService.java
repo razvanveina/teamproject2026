@@ -81,7 +81,7 @@ public class QualityCheckService {
 		StationControl.getInstance().release(Constants.QC, Constants.QC_PASSED_EXIT);
 	}
 
-	public void missing(Map<Long, Integer> difference) throws Exception {
+	public void reportDifferences(Map<Long, Integer> difference) throws Exception {
 		ToteLeavingQc toteLeavingQc = new WithSessionAndTransaction<ToteLeavingQc>() {
 
 			@Override

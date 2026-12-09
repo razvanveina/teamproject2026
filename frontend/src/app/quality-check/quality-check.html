@@ -70,6 +70,8 @@
         }
         @if (hasMissingAndSurplusOnSameItem()) {
         <p class="missing-error">A stock item cannot be both missing and surplus</p>
+        } @else if (hasDuplicateStockItem()) {
+        <p class="missing-error">A stock item can be added only once</p>
         }
 
         <button (click)="addMissingItem()" class="add-item">+ Add item</button>

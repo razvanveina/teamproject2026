@@ -29,7 +29,7 @@ export class QualityCheckApi {
         return this.http.post<void>(API_BASE_URL + '/quality-check/confirm', {});
     }
 
-    reportMissingItems(quantityDifferenceByStockItemId: Record<number, number>): Observable<void> {
-        return this.http.post<void>(API_BASE_URL + '/quality-check/missing', quantityDifferenceByStockItemId);
+    reportDifferences(quantityDifferenceByStockItemId: Record<number, number>): Observable<void> {
+        return this.http.post<void>(API_BASE_URL + '/quality-check/differences', quantityDifferenceByStockItemId);
     }
 }
