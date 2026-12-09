@@ -20,6 +20,8 @@ export class SimTesting {
   selectedOrderId = signal('');
   statusFilter = signal(''); // gol = toate statusurile
   resultFilter = signal(''); // gol = toate rezultatele
+  page = signal(0); // pagina curenta din tabelul de ordere, numarata de la 0
+  readonly pageSize = 25;
   cleanMessage = signal('');
   showCleanConfirm = signal(false);
 
@@ -78,6 +80,34 @@ export class SimTesting {
       }
     }
     return result;
+  }
+
+  // numarul de pagini pentru orderele filtrate, cel putin una
+  pageCount(): number {
+    return Math.max(1, Math.ceil(this.filteredOrders().length / this.pageSize));
+  }
+
+  // pagina curenta, adusa in limite daca lista s-a micsorat (de ex. dupa Clean database)
+  currentPage(): number {
+    return Math.min(this.page(), this.pageCount() - 1);
+  }
+
+  // orderele de pe pagina curenta, in ordinea sosirii (cel mai vechi primul)
+  pagedOrders(): OrderCheck[] {
+    const start = this.currentPage() * this.pageSize;
+    return this.filteredOrders().slice(start, start + this.pageSize);
+  }
+
+  previousPage(): void {
+    if (this.currentPage() > 0) {
+      this.page.set(this.currentPage() - 1);
+    }
+  }
+
+  nextPage(): void {
+    if (this.currentPage() < this.pageCount() - 1) {
+      this.page.set(this.currentPage() + 1);
+    }
   }
 
   select(order: OrderCheck): void {

@@ -180,6 +180,20 @@ tr.short-row td {
     border-radius: 8px;
 }
 
+.pager {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-top: 16px;
+    color: #44546f;
+    font-weight: 600;
+}
+
+.pager button:disabled {
+    opacity: 0.5;
+    pointer-events: none;
+}
+
 .danger {
     background: #c62828;
 }

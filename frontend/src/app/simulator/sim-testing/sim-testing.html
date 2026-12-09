@@ -44,7 +44,7 @@
 
         <div class="filters">
             <label>Status
-                <select [value]="statusFilter()" (change)="statusFilter.set($any($event.target).value)">
+                <select [value]="statusFilter()" (change)="statusFilter.set($any($event.target).value); page.set(0)">
                     <option value="">All</option>
                     <option value="NEW">NEW</option>
                     <option value="STARTED">STARTED</option>
@@ -54,7 +54,7 @@
                 </select>
             </label>
             <label>Result
-                <select [value]="resultFilter()" (change)="resultFilter.set($any($event.target).value)">
+                <select [value]="resultFilter()" (change)="resultFilter.set($any($event.target).value); page.set(0)">
                     <option value="">All</option>
                     <option value="RESERVED">Reserved</option>
                     <option value="CANNOT_BE_FULFILLED">Cannot be fulfilled</option>
@@ -76,7 +76,7 @@
                 </tr>
             </thead>
             <tbody>
-                @for (order of filteredOrders(); track order.orderId) {
+                @for (order of pagedOrders(); track order.orderId) {
                 <tr class="selectable" [class.selected]="order.orderId === selectedOrderId()" tabindex="0"
                     (click)="select(order)" (keydown.enter)="select(order)">
                     <td>{{ order.orderId }}</td>
@@ -97,6 +97,14 @@
                 }
             </tbody>
         </table>
+
+        @if (pageCount() > 1) {
+        <div class="pager">
+            <button type="button" (click)="previousPage()" [disabled]="currentPage() === 0">Previous</button>
+            <span>Page {{ currentPage() + 1 }} of {{ pageCount() }}</span>
+            <button type="button" (click)="nextPage()" [disabled]="currentPage() === pageCount() - 1">Next</button>
+        </div>
+        }
         }
     </div>
 
