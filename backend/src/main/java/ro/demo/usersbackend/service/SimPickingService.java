@@ -16,6 +16,9 @@ import ro.demo.usersbackend.dto.SimItemResponse;
 import ro.demo.usersbackend.dto.SimStationResponse;
 import ro.demo.usersbackend.dto.SimToteResponse;
 import ro.demo.usersbackend.entity.ArticlePackagingUnitType;
+import ro.demo.usersbackend.entity.ConsolidationOrder;
+import ro.demo.usersbackend.entity.ConsolidationOrderLine;
+import ro.demo.usersbackend.entity.ConsolidationStatus;
 import ro.demo.usersbackend.entity.LoadUnit;
 import ro.demo.usersbackend.entity.Location;
 import ro.demo.usersbackend.entity.Reservation;
@@ -79,13 +82,15 @@ public class SimPickingService {
 		if (totes.isEmpty()) {
 			return null;
 		}
-		// tote-ul confirmat ramane pe punct in baza pana ajunge la urmatorul punct; aratam tote-ul care nu pleaca
+		// tote-ul confirmat ramane pe punct in baza pana ajunge la urmatorul punct;
+		// aratam tote-ul care nu pleaca
 		for (LoadUnit tote : totes) {
 			if (!isLeaving(session, tote, point)) {
 				return tote;
 			}
 		}
-		// toate pleaca (confirmate, inca nu au ajuns la punctul urmator): statia asteapta tote-ul urmator
+		// toate pleaca (confirmate, inca nu au ajuns la punctul urmator): statia
+		// asteapta tote-ul urmator
 		return null;
 	}
 
@@ -93,8 +98,7 @@ public class SimPickingService {
 	private boolean isLeaving(Session session, LoadUnit tote, String point) {
 		for (TransportOrder order : session
 				.createNamedQuery(TransportOrder.FIND_ACTIVE_BY_LOAD_UNIT, TransportOrder.class)
-				.setParameter("loadUnit", tote).setParameter("status", TransportOrderStatus.ACTIVE)
-				.getResultList()) {
+				.setParameter("loadUnit", tote).setParameter("status", TransportOrderStatus.ACTIVE).getResultList()) {
 			if (point.equals(order.getSource().getName())) {
 				return true;
 			}
@@ -140,6 +144,12 @@ public class SimPickingService {
 				LoadUnit target = findToteAt(session, targetBarcode, pttt);
 				checkNotLeaving(session, source, ptts);
 
+				ConsolidationOrderLine consolidationLine = findConsolidationLine(session, source, ptts);
+				if (consolidationLine != null) {
+					setReturnValue(confirmConsolidation(session, consolidationLine, source, target, ptts, pttt));
+					return;
+				}
+
 				RetrievalOrder order = chooseOrder(source, target, ptts);
 				if (order == null) {
 					routeSource(session, source, ptts);
@@ -173,32 +183,73 @@ public class SimPickingService {
 				target.setShippingOrder(order);
 				updateStatus(order);
 				routeSource(session, source, ptts);
-				// sursa: gri daca a ramas goala; tinta: verde daca orderul e gata, altfel galben
+				// sursa: gri daca a ramas goala; tinta: verde daca orderul e gata, altfel
+				// galben
 				boolean sourceEmpty = source.getStockItems().stream()
 						.noneMatch(item -> item.getLoadUnit().getBarcode().equals(source.getBarcode()));
 				ToteColors.send(source.getBarcode(), sourceEmpty ? Constants.TOTE_EMPTY : Constants.TOTE_SOURCE);
-				ToteColors.send(target.getBarcode(), order.getStatus() == RetrievalOrderStatus.PICKED
-						? Constants.TOTE_READY
-						: Constants.TOTE_PARTIAL);
+				ToteColors.send(target.getBarcode(),
+						order.getStatus() == RetrievalOrderStatus.PICKED ? Constants.TOTE_READY
+								: Constants.TOTE_PARTIAL);
 				release(ptts);
 				if (order.getStatus() == RetrievalOrderStatus.PICKED) {
 					String out = chooseOut(session);
 					new TransportOrderRepository(session).insert(new TransportOrder(location(session, pttt),
 							location(session, out), TransportOrderStatus.ACTIVE, target));
 					release(pttt);
-					setReturnValue("Order " + order.getOrderId() + " is complete, tote " + targetBarcode + " goes to "
-							+ out);
+					setReturnValue(
+							"order " + order.getOrderId() + " is complete, tote " + targetBarcode + " goes to " + out);
 					return;
 				}
-				setReturnValue("Moved to " + targetBarcode + ", the order " + order.getOrderId() + " needs more totes");
+				setReturnValue("moved to " + targetBarcode + ", the order " + order.getOrderId() + " needs more totes");
 			}
 		}.run();
 	}
 
-	// Tote Full: in tote-ul tinta mai incap doar pieces bucati din marfa orderului care e in sursa
-	// mutam exact atatea (la nevoie impartim un stock item), tinta pleaca la OUT, sursa ramane in statie,
-	// iar restul merge in urmatorul tote gol care vine in PTTT (cu Confirm sau iar cu Tote Full)
-	// pieces = 0: tinta e deja plina cu marfa orderului de la un tote sursa de dinainte
+	private ConsolidationOrderLine findConsolidationLine(Session session, LoadUnit source, String ptts) {
+		return session.createNamedQuery(ConsolidationOrderLine.FIND_BY_SOURCE_AT_STATION, ConsolidationOrderLine.class)
+				.setParameter("source", source).setParameter("status", ConsolidationStatus.NEW)
+				.setParameter("station", ptts).uniqueResultOptional().orElse(null);
+	}
+
+	private String confirmConsolidation(Session session, ConsolidationOrderLine line, LoadUnit source, LoadUnit target,
+			String ptts, String pttt) {
+		ConsolidationOrder order = line.getConsolidationOrder();
+		if (!order.getTargetLoadUnit().getId().equals(target.getId())) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Tote " + target.getBarcode()
+					+ " is not the consolidation target, the target is " + order.getTargetLoadUnit().getBarcode());
+		}
+
+		for (StockItem item : source.getStockItems()) {
+			item.setLoadUnit(target);
+		}
+		line.setStatus(ConsolidationStatus.FINISHED);
+		log.info("Sim picking: consolidation {}, tote {} emptied into {}", order.getId(), source.getBarcode(),
+				target.getBarcode());
+		routeSource(session, source, ptts);
+		ToteColors.send(source.getBarcode(), Constants.TOTE_EMPTY);
+		release(ptts);
+
+		if (order.getLines().stream().anyMatch(other -> other.getStatus() != ConsolidationStatus.FINISHED)) {
+			return "moved to " + target.getBarcode() + ", the consolidation needs more totes";
+		}
+		order.setStatus(ConsolidationStatus.FINISHED);
+		new TransportOrderRepository(session).insert(new TransportOrder(location(session, pttt),
+				location(session, Constants.TPT1), TransportOrderStatus.ACTIVE, target));
+		release(pttt);
+		log.info("Sim picking: consolidation {} finished, tote {} goes back to storage", order.getId(),
+				target.getBarcode());
+		return "consolidation complete, tote " + target.getBarcode() + " goes back to storage";
+	}
+
+	// Tote Full: in tote-ul tinta mai incap doar pieces bucati din marfa orderului
+	// care e in sursa
+	// mutam exact atatea (la nevoie impartim un stock item), tinta pleaca la OUT,
+	// sursa ramane in statie,
+	// iar restul merge in urmatorul tote gol care vine in PTTT (cu Confirm sau iar
+	// cu Tote Full)
+	// pieces = 0: tinta e deja plina cu marfa orderului de la un tote sursa de
+	// dinainte
 	public String toteFull(int station, String sourceBarcode, String targetBarcode, int pieces, String user) {
 		stationPoint(Constants.PTTS_POINTS, station);
 		String takenBy = locks.occupyZone(station, user);
@@ -231,9 +282,8 @@ public class SimPickingService {
 					}
 				}
 				if (pieces < 0 || pieces >= total) {
-					throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-							"Enter how many of the " + total + " pieces fit in tote " + targetBarcode
-									+ ". If all of them fit, press Confirm");
+					throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Enter how many of the " + total
+							+ " pieces fit in tote " + targetBarcode + ". If all of them fit, press Confirm");
 				}
 				if (pieces == 0 && !order.equals(target.getShippingOrder())) {
 					throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
@@ -266,14 +316,16 @@ public class SimPickingService {
 						location(session, out), TransportOrderStatus.ACTIVE, target));
 				release(pttt);
 				ToteColors.send(targetBarcode, Constants.TOTE_READY); // plin, merge spre OUT
-				setReturnValue("Tote " + targetBarcode + " goes to " + out + ", put the other "
-						+ (total - pieces) + " pieces of order " + order.getOrderId() + " in the next tote");
+				setReturnValue("Tote " + targetBarcode + " goes to " + out + ", put the other " + (total - pieces)
+						+ " pieces of order " + order.getOrderId() + " in the next tote");
 			}
 		}.run();
 	}
 
-	// muta in tinta doar pieces bucati din item; restul ramane in sursa, rezervat pe aceeasi linie
-	// daca bucatile nu ies din pachete intregi, deschidem pachetele (item-ul trece pe bucati)
+	// muta in tinta doar pieces bucati din item; restul ramane in sursa, rezervat
+	// pe aceeasi linie
+	// daca bucatile nu ies din pachete intregi, deschidem pachetele (item-ul trece
+	// pe bucati)
 	private void splitInto(Session session, StockItem item, int pieces, LoadUnit target) {
 		int size = item.getArticlePackagingUnitType().getPackagingUnitType().getQuantity();
 		if (pieces % size != 0) {
@@ -295,17 +347,17 @@ public class SimPickingService {
 	}
 
 	private ArticlePackagingUnitType piecePackaging(Session session, StockItem item) {
-		return session
-				.createNamedQuery(ArticlePackagingUnitType.SINGLE_UNIT_BY_ARTICLE, ArticlePackagingUnitType.class)
+		return session.createNamedQuery(ArticlePackagingUnitType.SINGLE_UNIT_BY_ARTICLE, ArticlePackagingUnitType.class)
 				.setParameter("article", item.getArticlePackagingUnitType().getArticle()).setMaxResults(1)
-				.uniqueResultOptional()
-				.orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Article "
+				.uniqueResultOptional().orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Article "
 						+ item.getArticlePackagingUnitType().getArticle().getBarcode() + " has no piece packaging"));
 	}
 
-	// sursa a fost deja confirmata si pleaca (are TO activ), dar baza o vede pe PTTS pana ajunge la
+	// sursa a fost deja confirmata si pleaca (are TO activ), dar baza o vede pe
+	// PTTS pana ajunge la
 	// urmatorul punct; un release acum ar da drumul tote-ului urmator, neconfirmat
-	// doar un TO care pleaca chiar din statia asta (facut la Confirm); un TO ramas activ spre alta statie
+	// doar un TO care pleaca chiar din statia asta (facut la Confirm); un TO ramas
+	// activ spre alta statie
 	// (ex. dupa ce s-au schimbat zonele) nu inseamna ca tote-ul pleaca
 	private void checkNotLeaving(Session session, LoadUnit source, String ptts) {
 		if (isLeaving(session, source, ptts)) {
@@ -363,7 +415,8 @@ public class SimPickingService {
 		String barcode = source.getBarcode();
 		String next;
 		if (empty || automaticOrder != null) {
-			// gol sau cu marfa pentru un order automat: merge la urmatorul DP, care decide mai departe
+			// gol sau cu marfa pentru un order automat: merge la urmatorul DP, care decide
+			// mai departe
 			next = PickingConfig.getByPickingTargetLocation(from).getTargetLocationAfterConfirm();
 		} else {
 			// stoc liber sau pentru un order manual: iese de pe banda
@@ -375,7 +428,8 @@ public class SimPickingService {
 		log.info("Sim picking: tote {} goes from {} to {}", barcode, from, next);
 	}
 
-	// OUT-ul cu cele mai putine tote-uri (aflate acolo sau pe drum spre el, cu TO deschis)
+	// OUT-ul cu cele mai putine tote-uri (aflate acolo sau pe drum spre el, cu TO
+	// deschis)
 	private String chooseOut(Session session) {
 		String best = Constants.OUT_POINTS.get(0);
 		long bestCount = Long.MAX_VALUE;
@@ -455,7 +509,8 @@ public class SimPickingService {
 		return null;
 	}
 
-	// linia e PICKED cand are toata cantitatea in tote-urile tinta ale orderului, STARTED cand are
+	// linia e PICKED cand are toata cantitatea in tote-urile tinta ale orderului,
+	// STARTED cand are
 	// doar o parte
 	// orderul e PICKED cand toate liniile sunt PICKED, altfel STARTED
 	private void updateStatus(RetrievalOrder order) {
@@ -478,7 +533,8 @@ public class SimPickingService {
 		}
 	}
 
-	// cate bucati rezervate pentru linie sunt deja in tote-urile tinta ale orderului (shippingOrder),
+	// cate bucati rezervate pentru linie sunt deja in tote-urile tinta ale
+	// orderului (shippingOrder),
 	// adica si in cele trimise deja la OUT
 	// mergem prin rezervari si nu prin target.getStockItems(), pentru ca lista aia
 	// nu vede mutarile facute acum

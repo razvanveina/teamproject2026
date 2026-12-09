@@ -1,5 +1,8 @@
 package ro.demo.usersbackend.entity;
 
+import org.hibernate.annotations.NamedQueries;
+import org.hibernate.annotations.NamedQuery;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -11,7 +14,14 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 
 @Entity
+@NamedQueries({ //
+		@NamedQuery(name = ConsolidationOrderLine.FIND_BY_SOURCE_AT_STATION, //
+				query = "from ConsolidationOrderLine l where l.sourceLoadUnit = :source and l.status = :status"
+						+ " and l.consolidationOrder.station.name = :station") //
+})
 public class ConsolidationOrderLine {
+	public static final String FIND_BY_SOURCE_AT_STATION = "ConsolidationOrderLine.findBySourceAtStation";
+
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	private Long id;
