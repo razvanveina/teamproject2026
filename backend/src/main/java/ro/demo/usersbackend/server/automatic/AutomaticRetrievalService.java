@@ -1,5 +1,6 @@
 package ro.demo.usersbackend.server.automatic;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -67,7 +68,8 @@ public class AutomaticRetrievalService extends AbstractProcess {
 		}
 	}
 
-	// prea putine tote-uri goale pe banda: TO-uri NEW din EMPTY_TOTES spre EMPTY, trimise apoi de sendRequests
+	// prea putine tote-uri goale pe banda: TO-uri NEW din EMPTY_TOTES spre EMPTY,
+	// trimise apoi de sendRequests
 	private void refillEmptyTotes() {
 		new WithSessionAndTransaction<Void>() {
 			@Override
@@ -79,8 +81,10 @@ public class AutomaticRetrievalService extends AbstractProcess {
 
 	// ACK_GET confirma ca TPS1 a luat tote-ul, restul telegramelor (ARRIVED) merg
 	// la handlerul punctului
-	// citim mesajele cel mult REPLIES_TIME_LIMIT pe tura: cand multe tote-uri merg pe banda mesajele
-	// vin continuu, iar fara limita bucla nu se mai termina si nu se mai trimit tote-uri noi pe banda
+	// citim mesajele cel mult REPLIES_TIME_LIMIT pe tura: cand multe tote-uri merg
+	// pe banda mesajele
+	// vin continuu, iar fara limita bucla nu se mai termina si nu se mai trimit
+	// tote-uri noi pe banda
 	private void receiveReplies() throws JMSException {
 		long until = System.currentTimeMillis() + Constants.REPLIES_TIME_LIMIT;
 		Message message;
@@ -100,7 +104,8 @@ public class AutomaticRetrievalService extends AbstractProcess {
 				} else if (Constants.CREATED.equals(node.path("type").asText())) {
 					lucHandler.handle(text);
 				} else if (Constants.DECIDE.equals(node.path("type").asText())) {
-					// DP-ul trimite si ARRIVED; decizia se ia acolo, DECIDE nu mai are nimic de facut
+					// DP-ul trimite si ARRIVED; decizia se ia acolo, DECIDE nu mai are nimic de
+					// facut
 					continue;
 				} else {
 					TelegramHandling.getInstance().route(node.path("point").asText(), text);
@@ -123,7 +128,8 @@ public class AutomaticRetrievalService extends AbstractProcess {
 				order.getLoadUnit().getBarcode(), order.getTarget().getName());
 	}
 
-	// to-urile NEW spre DP10: in tranzactie le trecem pe ACTIVE si pregatim
+	// to-urile NEW spre DP10, EMPTY, PTTS (in functie de caz): in tranzactie le
+	// trecem pe ACTIVE si pregatim
 	// GET-ul,
 	// dupa commit trimitem GET-ul (in afara tranzactiei)
 	private void sendRequests() {
@@ -132,9 +138,8 @@ public class AutomaticRetrievalService extends AbstractProcess {
 			protected void executeBusinessLogic(Session session) {
 				setReturnValue(session.createNamedQuery(TransportOrder.FIND_IDS_TO_SEND_TO_CONVEYOR, Long.class)
 						.setParameter("status", TransportOrderStatus.NEW)
-						.setParameterList("stations", List.of(Constants.DP10, Constants.EMPTY))
-						.setParameter("decanting", Constants.DECANTING).setParameter("tote", LoadUnitType.TOTE)
-						.getResultList());
+						.setParameterList("stations", conveyorTargets()).setParameter("decanting", Constants.DECANTING)
+						.setParameter("tote", LoadUnitType.TOTE).getResultList());
 			}
 		}.run();
 		log.info("Automatic retrieval: {} orders to send {}", orderIds.size(), orderIds);
@@ -153,7 +158,8 @@ public class AutomaticRetrievalService extends AbstractProcess {
 					}
 				}.run();
 
-				// de la decanting tote-ul intra pe banda prin TPS2, din EMPTY_TOTES prin TPS3, restul prin TPS1
+				// de la decanting tote-ul intra pe banda prin TPS2, din EMPTY_TOTES prin TPS3,
+				// restul prin TPS1
 				String queueName = MfsMessages.REQUEST_QUEUE;
 				if (Constants.DECANTING.equals(message.location())) {
 					queueName = MfsMessages.DECANTING_REQUEST_QUEUE;
@@ -167,6 +173,14 @@ public class AutomaticRetrievalService extends AbstractProcess {
 				log.error("Automatic retrieval: order {} not sent {}", orderId, e.toString());
 			}
 		}
+	}
+
+	// retrieval (DP10), toteuri goale (EMPTY), consolidare (PTTS)
+	private List<String> conveyorTargets() {
+		List<String> targets = new ArrayList<>(Constants.PTTS_POINTS);
+		targets.add(Constants.DP10);
+		targets.add(Constants.EMPTY);
+		return targets;
 	}
 
 	// totes din PICKING cu stoc rezervat pentru ro automat, fara to deschis
@@ -184,7 +198,9 @@ public class AutomaticRetrievalService extends AbstractProcess {
 				List<RetrievalOrder> orders = session
 						.createNamedQuery(Queries.RETRIEVAL_ORDER_FIND_AUTOMATIC_BY_STATUS_AND_AREA,
 								RetrievalOrder.class)
-						.setParameterList("statuses", List.of(RetrievalOrderStatus.ACTIVE, RetrievalOrderStatus.STARTED)).setParameter("area", pickingArea.get())
+						.setParameterList("statuses",
+								List.of(RetrievalOrderStatus.ACTIVE, RetrievalOrderStatus.STARTED))
+						.setParameter("area", pickingArea.get())
 						.setParameterList("open", Constants.OPEN_TRANSPORT_STATUSES).getResultList();
 
 				for (RetrievalOrder order : orders) {

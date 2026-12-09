@@ -14,6 +14,8 @@ import org.hibernate.Session;
 import jakarta.jms.JMSContext;
 import ro.demo.usersbackend.common.Constants;
 import ro.demo.usersbackend.core.persistence.WithSessionAndTransaction;
+import ro.demo.usersbackend.entity.ConsolidationOrder;
+import ro.demo.usersbackend.entity.ConsolidationStatus;
 import ro.demo.usersbackend.entity.LoadUnit;
 import ro.demo.usersbackend.entity.Location;
 import ro.demo.usersbackend.entity.RetrievalOrder;
@@ -62,8 +64,10 @@ public abstract class DecisionPointHandler extends PointHandler {
 			return;
 		}
 
-		// la o eroare in decide (ex. lipseste o locatie in baza) raspundem Hold, altfel simulatorul nu primeste
-		// nimic si intreaba la nesfarsit; in log se vede exact ce DP, ce tote si ce eroare
+		// la o eroare in decide (ex. lipseste o locatie in baza) raspundem Hold, altfel
+		// simulatorul nu primeste
+		// nimic si intreaba la nesfarsit; in log se vede exact ce DP, ce tote si ce
+		// eroare
 		int decision;
 		try {
 			decision = decide(arrived.loadUnit(), target);
@@ -78,7 +82,8 @@ public abstract class DecisionPointHandler extends PointHandler {
 		log.info("{}: load unit {} going to {}, reply {}", point, arrived.loadUnit(), target, reply);
 	}
 
-	// un tote cu marfa si fara TO e tinut pe loc (Hold); DP-urile care stiu singure unde il trimit (DP2, EMPTY)
+	// un tote cu marfa si fara TO e tinut pe loc (Hold); DP-urile care stiu singure
+	// unde il trimit (DP2, EMPTY)
 	// suprascriu metoda si intorc false
 	protected boolean holdsTotesWithoutOrder() {
 		return true;
@@ -111,8 +116,10 @@ public abstract class DecisionPointHandler extends PointHandler {
 		}.run();
 	}
 
-	// un tote are un singur drum: inainte de un TO nou, TO-urile lui inca active (ex. ramase dupa ce s-au schimbat
-	// zonele) trec pe FINISHED, altfel deciziile DP-urilor le numara ca tote-uri pe drum
+	// un tote are un singur drum: inainte de un TO nou, TO-urile lui inca active
+	// (ex. ramase dupa ce s-au schimbat
+	// zonele) trec pe FINISHED, altfel deciziile DP-urilor le numara ca tote-uri pe
+	// drum
 	protected void finishOpenOrders(Session session, LoadUnit loadUnit) {
 		for (TransportOrder order : session
 				.createNamedQuery(TransportOrder.FIND_ACTIVE_BY_LOAD_UNIT, TransportOrder.class)
@@ -209,15 +216,26 @@ public abstract class DecisionPointHandler extends PointHandler {
 		String ownStation = PickingConfig.getBySourceLocation(point).getPickingTargetLocation();
 		String ownTarget = Constants.PTTT_POINTS.get(Constants.PTTS_POINTS.indexOf(ownStation));
 
-		// tote-ul are deja TO spre statia asta nu se mai face TO nou
+		// tote-ul are deja TO spre statia asta (consolidare sau vine de la qc) nu i se
+		// mai
+		// face TO nou;
+		// intra daca nu se lucreaza pe alt order si e loc pe banda statiei, altfel
+		// mai face o tura
 		if (ownStation.equals(target)) {
 			return new WithSessionAndTransaction<Integer>() {
 				@Override
 				protected void executeBusinessLogic(Session session) {
-					setReturnValue(targetBusyWithOtherOrder(session, loadUnitBarcode, ownStation, ownTarget) ? 1 : 0);
+					boolean enters = !targetBusyWithOtherOrder(session, loadUnitBarcode, ownStation, ownTarget)
+							&& hasRoom(session, ownStation, loadUnitBarcode);
+					if (!enters) {
+						log.info("{}: {} is busy or its lane is full, load unit {} goes on", point, ownStation,
+								loadUnitBarcode);
+					}
+					setReturnValue(enters ? 0 : 1);
 				}
 			}.run();
 		}
+
 		if (!point.equals(target)) {
 			return 1;
 		}
@@ -302,7 +320,11 @@ public abstract class DecisionPointHandler extends PointHandler {
 				.createNamedQuery(RetrievalOrder.COUNT_UNFINISHED_AT_PICKING_LOCATION, Long.class)
 				.setParameter("pickingLocation", station)
 				.setParameterList("finished", Constants.FINISHED_RETRIEVAL_STATUSES).getSingleResult();
-		return unfinishedOrders == 0;
+		long unfinishedConsolidations = session
+				.createNamedQuery(ConsolidationOrder.COUNT_UNFINISHED_AT_STATION, Long.class)
+				.setParameter("station", station).setParameter("finished", ConsolidationStatus.FINISHED)
+				.getSingleResult();
+		return unfinishedOrders == 0 && unfinishedConsolidations == 0;
 	}
 
 	// zona asteapta target: are sursa in PTTS (sau pe drum spre el) si PTTT-ul e
