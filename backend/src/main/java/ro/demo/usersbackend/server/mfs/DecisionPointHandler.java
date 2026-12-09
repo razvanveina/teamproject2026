@@ -27,6 +27,7 @@ import ro.demo.usersbackend.messaging.MfsMessages;
 import ro.demo.usersbackend.messaging.MfsMessages.Arrived;
 import ro.demo.usersbackend.repository.LoadUnitRepository;
 import ro.demo.usersbackend.repository.LocationRepository;
+import ro.demo.usersbackend.server.picking.StationPresence;
 import ro.demo.usersbackend.service.PickingConfig;
 
 public abstract class DecisionPointHandler extends PointHandler {
@@ -261,9 +262,10 @@ public abstract class DecisionPointHandler extends PointHandler {
 					}
 					hasAutomaticOrder = true;
 					if (order.getPickingLocation() == null) {
-						if (!isStationFree(session, ownStationLocation)) {
-							log.info("{}: {} is busy, retrieval order {} stays without station", point, ownStation,
-									order.getId());
+						if (!isStationFree(session, ownStationLocation)
+								|| !new StationPresence().isStaffed(ownStation)) {
+							log.info("{}: {} is busy or nobody works there, retrieval order {} stays without station",
+									point, ownStation, order.getId());
 							continue;
 						}
 						order.setPickingLocation(ownStationLocation);

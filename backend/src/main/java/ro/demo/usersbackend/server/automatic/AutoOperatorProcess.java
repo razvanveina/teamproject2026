@@ -42,7 +42,7 @@ public class AutoOperatorProcess extends AbstractProcess {
 	private static final Logger log = LogManager.getLogger(AutoOperatorProcess.class);
 
 	public static final String NAME = "autoOperator";
-	private static final String USER = "auto";
+	private static final String USER = Constants.AUTO_OPERATOR_USER;
 	private static final long LABEL_WAIT = 500;
 	private static final int TRANSPORTS_PER_CYCLE = 5;
 
@@ -54,7 +54,8 @@ public class AutoOperatorProcess extends AbstractProcess {
 
 	// carton -> eticheta (orderId) care asteapta sa fie PRINTED
 	private final Map<String, String> waitingLabels = new HashMap<>();
-	// cartoane trimise la gate in tura asta: lista de la OUT e citita la inceputul turei si inca le contine
+	// cartoane trimise la gate in tura asta: lista de la OUT e citita la inceputul
+	// turei si inca le contine
 	private final Set<String> sentThisCycle = new HashSet<>();
 
 	public AutoOperatorProcess() {
@@ -123,25 +124,29 @@ public class AutoOperatorProcess extends AbstractProcess {
 		}
 	}
 
-	// in fiecare zona: sursa in PTTS + tinta in PTTT -> Confirm
+	// autoOperator sta pe statiile din AUTO_OPERATOR_STATIONS ca un operator, cu
+	// cate un user pe statie
+	// (auto1, auto2, ...), si nu elibereaza zona: findStation o reocupa la fiecare
+	// tura
+	// daca pe o statie sta deja un om, findStation nu da nici sursa, nici tinta si
+	// trecem mai departe
 	private void pickAllZones() {
-		for (int station = 1; station <= Constants.PTTS_POINTS.size(); station++) {
-			try {
-				SimStationResponse zone = picking.findStation(station, USER);
-				if (zone.source() == null || zone.target() == null) {
-					continue;
-				}
-				String message = picking.confirm(station, zone.source().barcode(), zone.target().barcode(), USER);
-				log.info("Auto operator: zone {} {}", station, message);
-			} catch (ResponseStatusException e) {
-				log.warn("Auto operator: zone {} {}", station, e.getReason());
-			} catch (RuntimeException e) {
-				log.error("Auto operator: zone {} {}", station, e.toString());
-			} finally {
-				// nu tinem zona ocupata intre doua ture, ca un operator sa poata intra in ea
-				picking.leave(station, USER);
-			}
+		// for (int station = 1; station <= Constants.PTTS_POINTS.size(); station++) {
+		int station = 5; // doar sa testam daca e functional
+		String user = USER + station;
+		try {
+			SimStationResponse zone = picking.findStation(station, user);
+//				if (zone.source() == null || zone.target() == null) {
+//					continue;
+//				}
+			String message = picking.confirm(station, zone.source().barcode(), zone.target().barcode(), user);
+			log.info("Auto operator: zone {} {}", station, message);
+		} catch (ResponseStatusException e) {
+			log.warn("Auto operator: zone {} {}", station, e.getReason());
+		} catch (RuntimeException e) {
+			log.error("Auto operator: zone {} {}", station, e.toString());
 		}
+		// }
 	}
 
 	// tote-ul de la OUT cu order PICKED: scan, carton, confirm, eliberam OUT
@@ -167,7 +172,8 @@ public class AutoOperatorProcess extends AbstractProcess {
 				}
 				waitingLabels.put(carton, waiting.get("order"));
 				log.info("Auto operator: {} shipped in carton {} for order {}", barcode, carton, waiting.get("order"));
-				// eticheta se printeaza in cateva sute de ms; trimitem cartonul in acelasi ciclu, nu la urmatorul
+				// eticheta se printeaza in cateva sute de ms; trimitem cartonul in acelasi
+				// ciclu, nu la urmatorul
 				Thread.sleep(LABEL_WAIT);
 				sendPrintedCartons();
 			} catch (ResponseStatusException e) {
@@ -184,8 +190,10 @@ public class AutoOperatorProcess extends AbstractProcess {
 		for (Map.Entry<String, String> entry : Map.copyOf(waitingLabels).entrySet()) {
 			String carton = entry.getKey();
 			try {
-				// ca operatorul: scaneaza intai cartonul (orderul lui devine al userului auto), apoi eticheta;
-				// altfel, dupa ce am scanat alt tote la celalalt OUT, eticheta e respinsa cu "Scan the load unit first"
+				// ca operatorul: scaneaza intai cartonul (orderul lui devine al userului auto),
+				// apoi eticheta;
+				// altfel, dupa ce am scanat alt tote la celalalt OUT, eticheta e respinsa cu
+				// "Scan the load unit first"
 				loadUnits.findByBarcode(carton, USER);
 				String status = loadUnits.getLabelStatus(carton, USER).get("status");
 				if (!"PRINTED".equals(status)) {

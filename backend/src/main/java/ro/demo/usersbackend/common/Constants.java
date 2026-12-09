@@ -174,6 +174,7 @@ public final class Constants {
 	public static final String LOG_CONFIGURATION_FILE = "log4j2-spring.xml";
 	public static final String LOG_NAME_PROPERTY = "logName";
 	public static final String SIM_LOG_NAME = "sim";
+	public static final String AUTO_OPERATOR_USER = "auto";
 
 	public static final int SIM_LAYOUT_MARGIN = 60;
 	public static final int SIM_BUTTON_BAR_HEIGHT = 60;

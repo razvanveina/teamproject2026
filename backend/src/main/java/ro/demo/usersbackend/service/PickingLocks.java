@@ -14,7 +14,8 @@ public class PickingLocks {
 	private record Holder(String user, Instant lastSeen) {
 	}
 
-	// static: aceeasi evidenta pentru ecranul de picking (bean-ul Spring) si pentru AutoOperator (instanta lui),
+	// static: aceeasi evidenta pentru ecranul de picking (bean-ul Spring) si pentru
+	// AutoOperator (instanta lui),
 	// altfel AutoOperator lucreaza si pe zona pe care sta un operator
 	private static final Map<Integer, Holder> zones = new HashMap<>();
 
@@ -22,8 +23,11 @@ public class PickingLocks {
 		synchronized (zones) {
 			Instant now = Instant.now();
 			Holder holder = zones.get(zone);
+			// zona e a altcuiva, activ recent; un om poate lua insa zona tinuta de
+			// autoOperator (inlocuitor)
 			if (holder != null && !holder.user().equals(user)
-					&& holder.lastSeen().plus(Constants.SIM_PICKING_LOCK).isAfter(now)) {
+					&& holder.lastSeen().plus(Constants.SIM_PICKING_LOCK).isAfter(now)
+					&& !(isAutoOperator(holder.user()) && !isAutoOperator(user))) {
 				return holder.user();
 			}
 			// un user sta intr-o singura zona
@@ -46,5 +50,19 @@ public class PickingLocks {
 				zones.remove(zone);
 			}
 		}
+	}
+
+	// cineva (om sau autoOperator) sta pe zona: a fost activ in ultimele
+	// SIM_PICKING_LOCK
+	public boolean isOccupied(int zone) {
+		synchronized (zones) {
+			Holder holder = zones.get(zone);
+			return holder != null && holder.lastSeen().plus(Constants.SIM_PICKING_LOCK).isAfter(Instant.now());
+		}
+	}
+
+	// auto1, auto2, ...: userii autoOperator-ului
+	private static boolean isAutoOperator(String user) {
+		return user.matches(Constants.AUTO_OPERATOR_USER + "\\d+");
 	}
 }
