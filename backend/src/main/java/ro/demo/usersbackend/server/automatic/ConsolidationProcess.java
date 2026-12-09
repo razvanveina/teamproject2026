@@ -1,7 +1,6 @@
 package ro.demo.usersbackend.server.automatic;
 
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -47,7 +46,7 @@ public class ConsolidationProcess extends AbstractProcess {
 				}
 			}.run();
 		} catch (Exception e) {
-			log.error("Consolidation: {}", e.toString());
+			log.error("Consolidation failed", e);
 		}
 	}
 
@@ -61,15 +60,14 @@ public class ConsolidationProcess extends AbstractProcess {
 				List<LoadUnit> sources = chooseTotesToConsolidate(session);
 				if (!sources.isEmpty()) {
 					createConsolidationOrder(session, station, target, sources);
+				} else {
+					log.debug("Consolidation: station {} free, no totes to consolidate", station.getName());
 				}
 				return;
 			}
 		}
 	}
 
-	// statia e libera daca nu se fac picking sau consolidare neterminate si are in
-	// PTTT un singur tote, gol
-	// returneaza targetu consolidarii sau null daca statia nu e libera
 	private LoadUnit findTargetToteIfStationFree(Session session, Location station, String pttt) {
 		long unfinishedOrders = session
 				.createNamedQuery(RetrievalOrder.COUNT_UNFINISHED_AT_PICKING_LOCATION, Long.class)
@@ -87,15 +85,15 @@ public class ConsolidationProcess extends AbstractProcess {
 		return totes.get(0);
 	}
 
-	// toteurile aceluiasi articol, de la cea mai putina cantitate in sus, cat timp
-	// impreuna au cel mult 20 buc
-	// si regula ca trebe cel putin doua, altfel returneaza lista goala
 	private List<LoadUnit> chooseTotesToConsolidate(Session session) {
 		Area pickingArea = new AreaRepository(session).findByName(Constants.PICKING_AREA).orElseThrow();
-		Map<ArticlePackagingUnitType, List<LoadUnit>> totesByArticle = new LinkedHashMap<>();
-		for (LoadUnit tote : session.createNamedQuery(Queries.FIND_CONSOLIDATION_CANDIDATES, LoadUnit.class)
+		List<LoadUnit> candidates = session.createNamedQuery(Queries.FIND_CONSOLIDATION_CANDIDATES, LoadUnit.class)
 				.setParameter("tote", LoadUnitType.TOTE).setParameter("area", pickingArea)
-				.setParameterList("open", Constants.OPEN_TRANSPORT_STATUSES).getResultList()) {
+				.setParameterList("open", Constants.OPEN_TRANSPORT_STATUSES).getResultList();
+		log.debug("Consolidation: {} candidate totes", candidates.size());
+
+		Map<ArticlePackagingUnitType, List<LoadUnit>> totesByArticle = new LinkedHashMap<>();
+		for (LoadUnit tote : candidates) {
 			if (countPieces(tote) < Constants.CONSOLIDATION_TOTE_PIECES) {
 				totesByArticle.computeIfAbsent(articlePackagingUnitTypeOf(tote), article -> new ArrayList<>())
 						.add(tote);
@@ -103,15 +101,13 @@ public class ConsolidationProcess extends AbstractProcess {
 		}
 
 		for (List<LoadUnit> totes : totesByArticle.values()) {
-			totes.sort(Comparator.comparingInt(this::countPieces));
 			List<LoadUnit> sources = new ArrayList<>();
 			int total = 0;
 			for (LoadUnit tote : totes) {
-				if (total + countPieces(tote) > Constants.CONSOLIDATION_TOTE_PIECES) {
-					break;
+				if (total + countPieces(tote) <= Constants.CONSOLIDATION_TOTE_PIECES) {
+					sources.add(tote);
+					total += countPieces(tote);
 				}
-				sources.add(tote);
-				total += countPieces(tote);
 			}
 			if (sources.size() >= 2) {
 				return sources;

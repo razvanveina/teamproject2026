@@ -51,8 +51,6 @@ public class SimPickingService {
 		return Constants.PTTS_POINTS.size();
 	}
 
-	// ce e acum in statie, sus si jos, orderul pe care lucreaza statia si
-	// consolidarea, daca e una
 	public SimStationResponse findStation(int station, String user) {
 		stationPoint(Constants.PTTS_POINTS, station);
 		String takenBy = locks.occupyZone(station, user);
@@ -158,6 +156,12 @@ public class SimPickingService {
 					setReturnValue(confirmConsolidation(session, consolidationLine, source, target, ptts, pttt));
 					return;
 				}
+				if (!session.createNamedQuery(ConsolidationOrder.FIND_UNFINISHED_AT_STATION, ConsolidationOrder.class)
+						.setParameter("station", ptts).setParameter("finished", ConsolidationStatus.FINISHED)
+						.getResultList().isEmpty()) {
+					log.warn("Sim picking: tote {} is at {} during a consolidation, but it is not part of it",
+							sourceBarcode, ptts);
+				}
 
 				RetrievalOrder order = chooseOrder(source, target, ptts);
 				if (order == null) {
@@ -225,6 +229,8 @@ public class SimPickingService {
 			String ptts, String pttt) {
 		ConsolidationOrder order = line.getConsolidationOrder();
 		if (!order.getTargetLoadUnit().getId().equals(target.getId())) {
+			log.warn("Sim picking: consolidation {}, tote {} is not the target, expected {}", order.getId(),
+					target.getBarcode(), order.getTargetLoadUnit().getBarcode());
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Tote " + target.getBarcode()
 					+ " is not the consolidation target, the target is " + order.getTargetLoadUnit().getBarcode());
 		}
@@ -239,7 +245,10 @@ public class SimPickingService {
 		ToteColors.send(source.getBarcode(), Constants.TOTE_EMPTY);
 		release(ptts);
 
-		if (order.getLines().stream().anyMatch(other -> other.getStatus() != ConsolidationStatus.FINISHED)) {
+		long remaining = order.getLines().stream().filter(other -> other.getStatus() != ConsolidationStatus.FINISHED)
+				.count();
+		if (remaining > 0) {
+			log.info("Sim picking: consolidation {} waits for {} more totes", order.getId(), remaining);
 			return "moved to " + target.getBarcode() + ", the consolidation needs more totes";
 		}
 		order.setStatus(ConsolidationStatus.FINISHED);
